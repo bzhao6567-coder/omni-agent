@@ -1,55 +1,71 @@
 # OmniAgent
 
-一个接入任意 **OpenAI 兼容接口** 的本地 AI Agent 运行时。同一套能力契约，覆盖 **Windows x64** 与 **Android arm64**。
+接入任意 **OpenAI 兼容接口** 的本地 Agent 运行时。同一套能力契约，覆盖 **Windows x64** 与 **Android arm64**。
 
-> 它不是聊天客户端。模型只负责决策，真正干活的是被它调用的工具：读写文件、执行命令、操作设备。
+> 它不是聊天客户端。模型只负责决策，真正干活的是被它调用的工具。
 
-## 当前状态
+**当前进度：M0 已完成** —— 可以对话的命令行客户端，流式输出、思考过程分离、调用留痕。工具调用从 M1 开始。
 
-需求与架构核定中，尚未进入编码。本仓库先落地设计文档，代码从 v0 内核开始逐步提交。
+## 快速开始
 
-## 三个核心设计决策
+零第三方依赖，Python 3.11+ 直接跑：
 
-**1. 只接 API，不在端上跑模型**
+```bash
+python -m omni                          # 进入交互会话
+python -m omni run "解释这段报错"         # 单次执行
+python -m omni models                   # 列出服务端模型
+python -m omni config                   # 打印生效配置
+```
 
-两端都只做 OpenAI 兼容协议的客户端（`/v1/chat/completions` + function calling）。手机与笔记本都不承担推理，因此不需要 tokenizer、不需要 embedding、更不需要打包推理运行时——这一条直接消除了移动端最大的体积与兼容性负担。
+默认连接 `http://127.0.0.1:8081/v1`（llama.cpp 的 llama-server）。接公网服务时：
 
-**2. 协议优先，双端原生**
+```powershell
+$env:OMNI_BASE_URL = "https://api.example.com/v1"
+$env:OMNI_API_KEY  = "sk-..."
+$env:OMNI_MODEL    = "gpt-4o-mini"
+python -m omni chat
+```
 
-共享的不是代码，是契约：消息模型、工具清单、存储 schema、黄金会话用例。两端各自实现一个薄内核与原生 UI。UI 不共享——桌面的键鼠/托盘与手机的通知/生命周期，用一套界面同时做好是幻觉。
+或写进 `~/.omni/config.toml`：
 
-**3. 单端先行，迁移留痕**
+```toml
+[server]
+base_url = "https://api.example.com/v1"
+api_key  = "sk-..."
+model    = "gpt-4o-mini"
+timeout  = 300
 
-先在 Windows 端把功能做完整，过程中把每个模块的平台耦合度标注为 `pure` / `thin` / `native` 并记录在 `docs/`。迁移到 Android 时按清单逐条核对，而不是重读一遍代码。
+[chat]
+system      = "你是一名简洁的编程助手"
+temperature = 0.7
 
-## 目录规划
+[ui]
+show_reasoning = false
+```
+
+## 设计原则
+
+1. **只接 API，端上不推理** —— 两端都不承担推理，因此不需要 tokenizer、embedding 或推理运行时。
+2. **协议优先，双端原生** —— 共享消息模型、工具清单、存储 schema 与黄金用例，不共享 UI。
+3. **单端先行，迁移留痕** —— 先在 Windows 写完整，模块按 `pure / thin / native` 标注耦合度。
+4. **零依赖起步** —— M0 只用标准库，避免多 Python 环境下的安装摩擦。
+
+## 目录
 
 ```
-contract/       两端共享的契约：消息模型、工具清单、存储 schema、黄金用例
-  message.schema.json
-  tool.schema.json
-  fixtures/
-
-desktop-win/    Windows 端实现（单端先行）
-  kernel/         模型调用、工具循环、上下文管理、日志
-  tools/common/   纯逻辑工具
-  tools/win/      平台工具
-  ui/
-
-android/        Android 端实现（规划中）
-
-docs/           架构决策记录（ADR）、开发日志、双端迁移台账
+omni/            内核：配置、协议客户端、渲染、日志、入口
+docs/            需求、模块台账、开发日志、双端对齐表
 ```
 
 ## 路线图
 
-- [x] 确定兼容策略：协议层共享，实现层分治
-- [x] 确定算力策略：纯 API 客户端，端上不推理
-- [ ] 需求核定（进行中）
-- [ ] v0：工具调用循环跑通，落地 3 个基础工具
-- [ ] v1：上下文截断、全量请求日志、会话持久化
-- [ ] v2：本地 HTTP 服务化，UI 作为独立客户端
-- [ ] v3：Android 端按契约迁移，黄金用例双端回放一致
+- [x] M0 聊天 CLI：流式、思考分离、JSONL 留痕
+- [ ] M1 工具调用：读文件、列目录、执行命令，权限分级
+- [ ] M2 会话持久化与回放
+- [ ] M3 代码库理解：检索、补丁
+- [ ] M4 Android 端迁移
+
+详细需求见 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)。
 
 ## 关于
 
