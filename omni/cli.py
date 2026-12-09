@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """命令行入口：chat / run / models / config。"""
 
 from __future__ import annotations
