@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """调用留痕：每次请求写一行 JSONL，方便回看「它当时到底看到了什么」。
 
 日志默认落在 ``~/.omni/traces/``。不记录 API Key。
