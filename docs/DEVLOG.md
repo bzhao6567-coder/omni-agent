@@ -2,6 +2,13 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-09 · 需求表改用 Markdown
+
+- `docs/requirements.csv` 换成 `docs/REQUIREMENTS.md`：背景、边界、里程碑与 37 条条目收进一个文件，条目按版本分组
+- 原 `REQUIREMENTS.md` 里与条目重复的 FR/NFR 清单删除，避免两份清单漂移
+- 保留大写文件名：Windows 大小写不敏感，`requirements.md` 与 `REQUIREMENTS.md` 会指向同一个文件
+- 契约变更：无
+
 ## 2026-12-09 · 重试策略（FR-05）
 
 - `_open()` 改为错误分类 + 指数退避 + 等量抖动，尊重 `Retry-After`，并加总预算
