@@ -30,7 +30,10 @@ class Config:
     temperature: float = 0.7
     max_tokens: int = 0  # 0 表示交给服务端默认值
     timeout: float = 300.0
-    connect_retries: int = 2
+    retry_max: int = 3
+    retry_base: float = 0.5
+    retry_cap: float = 8.0
+    retry_budget: float = 30.0
     show_reasoning: bool = False
     insecure: bool = False
     trace: bool = True
@@ -73,7 +76,10 @@ def load(path: Path | None = None) -> Config:
         cfg.api_key = str(server.get("api_key", cfg.api_key))
         cfg.model = str(server.get("model", cfg.model))
         cfg.timeout = float(server.get("timeout", cfg.timeout))
-        cfg.connect_retries = int(server.get("connect_retries", cfg.connect_retries))
+        cfg.retry_max = int(server.get("retry_max", cfg.retry_max))
+        cfg.retry_base = float(server.get("retry_base", cfg.retry_base))
+        cfg.retry_cap = float(server.get("retry_cap", cfg.retry_cap))
+        cfg.retry_budget = float(server.get("retry_budget", cfg.retry_budget))
         cfg.insecure = bool(server.get("insecure", cfg.insecure))
 
         cfg.system = str(chat.get("system", cfg.system))

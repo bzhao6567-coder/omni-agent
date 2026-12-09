@@ -152,7 +152,7 @@ def handle_command(
 
 def cmd_chat(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
     printer = Printer(color=not args.no_color, show_reasoning=cfg.show_reasoning)
-    client = LLMClient(cfg)
+    client = LLMClient(cfg, notify=lambda msg: printer.note("↻ " + msg))
     history: list[dict[str, Any]] = []
     if cfg.system:
         history.append({"role": "system", "content": cfg.system})
@@ -195,7 +195,7 @@ def cmd_chat(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
 
 def cmd_run(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
     printer = Printer(color=not args.no_color, show_reasoning=cfg.show_reasoning)
-    client = LLMClient(cfg)
+    client = LLMClient(cfg, notify=lambda msg: printer.note("↻ " + msg))
     prompt = " ".join(args.prompt)
 
     history: list[dict[str, Any]] = []

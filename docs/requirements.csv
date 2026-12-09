@@ -3,7 +3,7 @@ FR-01,M0,功能,支持任意 OpenAI 兼容的 /v1/chat/completions,omni/llm.py �
 FR-02,M0,功能,base_url 可配；http 与 https 均可；默认校验证书,omni/config.py · api_root()；ssl 默认上下文,已实现,P0,insecure 仅配置文件可开
 FR-03,M0,功能,流式输出；思考内容与正文分开渲染,omni/llm.py 解析 reasoning_content；omni/render.py 分流,已实现,P0,只识别 reasoning_content 一种字段名
 FR-04,M0,安全,密钥不写入日志,omni/config.py 读环境变量与 TOML；omni/trace.py 白名单字段,已实现,P0,配置文件内为明文
-FR-05,M0,功能,连接失败重试（指数退避）；已开始输出后不重试,omni/llm.py · _open(),偏差,P1,实际是线性退避 0.8/1.6/2.4 秒
+FR-05,M0,功能,请求失败重试：错误分类（408/425/429/5xx 重试，4xx 不重试）+ 指数退避 + 尊重 Retry-After；已开始输出后不重试,omni/llm.py · _open() / retry_delay() / parse_retry_after(),已实现,P1,等量抖动，下界为标称值一半；最多重试 3 次，总预算 30 秒
 FR-06,M0,功能,超时可配置,omni/config.py · timeout,已实现,P1,
 FR-07,M0,功能,子命令 chat / run / models / config,omni/cli.py · build_parser(),已实现,P0,
 FR-08,M0,功能,会话内命令 /reset /system /model /reasoning,omni/cli.py · handle_command(),已实现,P1,
@@ -11,6 +11,7 @@ FR-09,M0,功能,Ctrl+C 中断生成但不退出会话,omni/cli.py · cmd_chat(),
 FR-10,M0,功能,中文输入输出不乱码,omni/cli.py 重设编码；omni/render.py,已实现,P0,实测通过
 FR-15,M0,记录,每次请求写一行 JSONL（模型、耗时、用量）,omni/trace.py,部分,P1,未记录完整 messages
 FR-16,M0,记录,会话可回放,—,未开始,P2,归入 M2
+FR-17,M1,功能,多模态输入：图片以 URL 或 base64 传入，按模型能力自动启用,omni/llm.py · content 组装；omni/config.py · multimodal,计划,P2,默认开，可配置关闭；模型不支持时降级为纯文本
 NFR-01,M0,非功能,Python 3.11+；零第三方依赖,pyproject.toml,已实现,P0,
 NFR-02,M0,非功能,单模块不超过 400 行,—,已实现,P2,当前最大 cli.py 279 行
 NFR-03,M0,非功能,内核不 import 平台专有库,omni/*,已实现,P1,
@@ -27,10 +28,11 @@ P-01,M2,功能,会话持久化（SQLite）,—,计划,P1,断点续聊、历史�
 P-02,M2,功能,replay 子命令：逐步回放某次会话,—,计划,P1,
 P-03,M2,功能,上下文截断：按 token 预算裁剪,—,计划,P1,溢出后再上摘要
 P-04,M2,记录,完整请求日志，支持离线重建,—,计划,P1,
+P-05,M5,功能,工作区文件内网同步（局域网直连，不经公网）,—,计划,P3,配合会话跨设备同步使用
 C-01,M3,功能,search_text / apply_patch,—,计划,P2,代码库理解的基础
 C-02,M3,功能,代码库索引与定位,—,计划,P3,
 A-01,M4,功能,Android 端按契约迁移,—,计划,P3,黄金用例双端回放一致
-Q-01,全局,待定,FR-05 退避：改代码还是改文档,—,待定,P1,倾向改代码为指数
-Q-02,全局,待定,是否兼容 reasoning 字段名（OpenRouter 系）,—,待定,P1,
-Q-03,全局,待定,会话是否跨设备同步,—,待定,P3,
-Q-04,全局,待定,是否启用当前模型的多模态能力,—,待定,P2,
+Q-01,全局,决策,FR-05 退避策略选型与抖动方式,—,已定,P1,选 B+C：指数退避 + 等量抖动，尊重 Retry-After；不做熔断
+Q-02,全局,决策,是否兼容 reasoning 字段名（OpenRouter 系）,—,已定,P1,是：同时识别 reasoning_content 与 reasoning
+Q-03,全局,决策,会话是否跨设备同步,—,已定,P3,放到 M5 之后；同时新增内网同步工作区文件（P-05）
+Q-04,全局,决策,是否启用当前模型的多模态能力,—,已定,P2,依 API 而定：尽最大可能启用并给开关（FR-17）
