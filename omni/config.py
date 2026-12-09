@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """配置加载：TOML 文件打底，环境变量覆盖。
 
 查找顺序：

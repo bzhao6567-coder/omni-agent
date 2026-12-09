@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """终端渲染：把「思考中」「思考过程」「正文」区分开。
 
 只做 ANSI，不引入第三方 TUI 库——这一层将来会被 Android 的 Compose 整体替换。
