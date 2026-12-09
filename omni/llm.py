@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+
 """OpenAI 兼容协议客户端：只依赖标准库，只处理 chat/completions。
 
 这一层刻意不掺业务逻辑：它不知道什么是 Agent，只负责把
