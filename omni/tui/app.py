@@ -18,6 +18,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.widgets import Header, Input, Markdown, Static
+from rich.text import Text
 
 from ..config import Config
 from ..executor import Executor
@@ -28,15 +29,20 @@ from ..registry import Registry
 from ..trace import Trace
 from .screens import ConfirmScreen
 
-HELP_TEXT = """\
-/help             显示本帮助
-/reset            清空上下文
-/clear            清屏（不动上下文）
-/model <名字>      切换模型
-/tools            列出可用工具
-/reasoning on|off 切换思考过程显示
-/exit             退出
+# 命令表：名字、说明、补全后是否补一个空格（等参数）
+COMMANDS: list[tuple[str, str, str]] = [
+    ("/help", "显示本帮助", ""),
+    ("/reset", "清空上下文", ""),
+    ("/clear", "清屏（不动上下文）", ""),
+    ("/model", "查看或切换模型", " "),
+    ("/tools", "列出可用工具", ""),
+    ("/reasoning", "开关思考过程显示", " "),
+    ("/exit", "退出", ""),
+]
 
+HELP_TEXT = "\n".join(f"{name:<17}{desc}" for name, desc, _ in COMMANDS) + """
+
+输入 / 会列出命令：↑↓ 选择，Tab 补全并往下遍历，Esc 收起。
 Ctrl+C 中断生成，空闲时退出；Ctrl+L 清屏；Ctrl+R 切换思考显示。"""
 
 
@@ -56,6 +62,29 @@ class PromptInput(Input):
         self._index = len(self.history)
 
     def on_key(self, event: Any) -> None:
+        app = self.app
+        if isinstance(app, ChatApp) and app.suggest_active():
+            if event.key == "up":
+                event.stop()
+                event.prevent_default()
+                app.move_suggest(-1)
+                return
+            if event.key == "down":
+                event.stop()
+                event.prevent_default()
+                app.move_suggest(1)
+                return
+            if event.key == "tab":
+                event.stop()
+                event.prevent_default()
+                app.cycle_suggest()
+                return
+            if event.key == "escape":
+                event.stop()
+                event.prevent_default()
+                app.hide_suggest(mute=True)
+                return
+
         if event.key == "up" and self.history:
             event.stop()
             event.prevent_default()
@@ -109,6 +138,7 @@ class ChatApp(App[None]):
     CSS = """
     Screen { background: $surface; }
     #transcript { height: 1fr; padding: 0 1; }
+    #suggest { height: auto; max-height: 10; border: round $accent; background: $panel; margin: 0 1; padding: 0 1; }
     #prompt { margin: 0 1; }
     #status { height: 1; background: $panel; color: $text-muted; padding: 0 1; }
     .user { color: $success; text-style: bold; margin: 1 0 0 0; }
@@ -168,12 +198,18 @@ class ChatApp(App[None]):
         self._transcript: VerticalScroll
         self._status: Static
         self._input: PromptInput
+        self._suggest: Static
+        self._suggest_matches: list[tuple[str, str, str]] = []
+        self._suggest_index = 0
+        self._suggest_muted = False
+        self._completed_value: str | None = None
 
     # -- 布局 ---------------------------------------------------------------
 
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
         yield VerticalScroll(id="transcript")
+        yield Static("", id="suggest")
         yield PromptInput(placeholder="问点什么，Enter 发送；/help 看命令", id="prompt")
         yield Static("", id="status")
 
@@ -182,6 +218,8 @@ class ChatApp(App[None]):
         self._transcript = self.query_one("#transcript", VerticalScroll)
         self._status = self.query_one("#status", Static)
         self._input = self.query_one("#prompt", PromptInput)
+        self._suggest = self.query_one("#suggest", Static)
+        self._suggest.display = False
 
         self.sub_title = self.model_name()
         self.add_note(f"模型 {self.model_name()} · 工作目录 {self.workspace.root}")
@@ -200,6 +238,7 @@ class ChatApp(App[None]):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         text = event.value.strip()
         event.input.value = ""
+        self.hide_suggest()
         if not text:
             return
         self._input.remember(text)
@@ -259,6 +298,65 @@ class ChatApp(App[None]):
         else:
             self.update_status("就绪")
         self._input.focus()
+
+    # -- 命令补全 -----------------------------------------------------------
+
+    def suggest_active(self) -> bool:
+        return bool(self._suggest_matches) and self._suggest.display
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if self._completed_value is not None and event.value == self._completed_value:
+            self._completed_value = None  # 自己填进去的值，列表保持不动
+            return
+        self._completed_value = None
+        self._suggest_muted = False
+        self.refresh_suggest(event.value)
+
+    def refresh_suggest(self, value: str) -> None:
+        if self._suggest_muted or not value.startswith("/") or " " in value:
+            self.hide_suggest()
+            return
+        matches = [item for item in COMMANDS if item[0].startswith(value)]
+        if not matches:
+            self.hide_suggest()
+            return
+        self._suggest_matches = matches
+        self._suggest_index = 0
+        self.render_suggest()
+
+    def render_suggest(self) -> None:
+        text = Text()
+        for index, (name, desc, _) in enumerate(self._suggest_matches):
+            hit = index == self._suggest_index
+            text.append("› " if hit else "  ", style="bold cyan" if hit else "")
+            text.append(name, style="bold reverse" if hit else "bold")
+            text.append(f"  {desc}\n", style="reverse" if hit else "dim")
+        self._suggest.update(text)
+        self._suggest.display = True
+
+    def hide_suggest(self, mute: bool = False) -> None:
+        self._suggest_matches = []
+        self._suggest_index = 0
+        self._suggest_muted = mute
+        self._suggest.display = False
+
+    def move_suggest(self, delta: int) -> None:
+        if not self.suggest_active():
+            return
+        self._suggest_index = (self._suggest_index + delta) % len(self._suggest_matches)
+        self.render_suggest()
+
+    def cycle_suggest(self) -> None:
+        """Tab：补全当前高亮项，高亮下移一格，连续按就能把候选遍历一遍。"""
+        if not self.suggest_active():
+            return
+        name, _, suffix = self._suggest_matches[self._suggest_index]
+        value = name + suffix
+        self._completed_value = value
+        self._input.value = value
+        self._input.cursor_position = len(value)
+        self._suggest_index = (self._suggest_index + 1) % len(self._suggest_matches)
+        self.render_suggest()
 
     # -- 渲染 ---------------------------------------------------------------
 

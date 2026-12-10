@@ -10,7 +10,7 @@ from omni.llm import Chunk
 from omni.platform import Workspace
 from omni.registry import Registry
 from omni.trace import Trace
-from omni.tui.app import ChatApp
+from omni.tui.app import COMMANDS, ChatApp
 
 
 class StubClient:
@@ -70,6 +70,31 @@ class TuiTest(unittest.IsolatedAsyncioTestCase):
             self.app.run_command("/reset")
             await pilot.pause()
             self.assertEqual(self.app.history, [])
+
+
+    async def test_suggest_list_and_tab_cycle(self) -> None:
+        async with self.app.run_test() as pilot:
+            await pilot.pause()
+            self.app.query_one("#prompt").value = "/"
+            await pilot.pause()
+            self.assertTrue(self.app.suggest_active())
+            self.assertEqual(len(self.app._suggest_matches), len(COMMANDS))
+
+            await pilot.press("down")
+            await pilot.pause()
+            self.assertEqual(self.app._suggest_index, 1)
+
+            await pilot.press("tab")
+            await pilot.pause()
+            self.assertEqual(self.app.query_one("#prompt").value, COMMANDS[1][0])
+
+            await pilot.press("tab")
+            await pilot.pause()
+            self.assertEqual(self.app.query_one("#prompt").value, COMMANDS[2][0])
+
+            await pilot.press("escape")
+            await pilot.pause()
+            self.assertFalse(self.app.suggest_active())
 
 
 if __name__ == "__main__":

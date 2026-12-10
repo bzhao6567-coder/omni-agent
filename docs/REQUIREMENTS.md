@@ -64,7 +64,7 @@
 | 编号 | 类型 | 需求 | 实现位置 | 状态 | 优先级 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-17 | 功能 | 多模态输入：图片以 URL 或 base64 传入，按模型能力自动启用 | omni/llm.py · content 组装；omni/config.py · multimodal | 计划 | P2 | 默认开，可配置关闭；模型不支持时降级为纯文本 |
-| FR-18 | 功能 | 全屏 TUI：转录区、输入历史、状态栏、确认弹窗、Ctrl+C 中断 | omni/tui/（可选依赖 textual） | 已实现 | P1 | 与 CLI 共用同一内核；无 textual 时提示安装 |
+| FR-18 | 功能 | 全屏 TUI：转录区、输入历史、状态栏、确认弹窗、Ctrl+C 中断、`/` 命令补全（↑↓ 选择 / Tab 遍历 / Esc 收起） | omni/tui/（可选依赖 textual） | 已实现 | P1 | 与 CLI 共用同一内核；无 textual 时提示安装 |
 | T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 已实现 | P0 | 最多 8 步，可用 --max-steps 调；每步写 trace |
 | T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 已实现 | P0 | 装饰器注册，加工具不改内核 |
 | T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层 |

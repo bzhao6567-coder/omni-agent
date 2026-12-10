@@ -26,7 +26,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m omni tui
 ```
 
-TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
+TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；输入 `/` 会在输入框上方弹出命令列表，`↑/↓` 选择、`Tab` 补全并继续遍历、`Esc` 收起；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
 
 工具只在自己被锁定的工作目录里活动：
 

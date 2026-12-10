@@ -9,10 +9,12 @@
 - 工作线程用 `@work(thread=True, exclusive=True)` 跑 `run_turn`；`_confirm` 用 `push_screen` + `threading.Event` 阻塞工作线程等确认结果
 - 快捷键：Ctrl+C 中断生成（空闲时退出）、Ctrl+L 清屏、Ctrl+R 切思考；斜杠命令 `/help /reset /clear /model /tools /reasoning /exit`
 - 新增 `omni/tui/screens.py`：`ConfirmScreen(ModalScreen[bool])`，y / n / Esc 与按钮
+- 输入 `/` 在输入框上方浮出命令列表：`↑`/`↓` 选择、`Tab` 补全并把高亮下移（连按即遍历）、`Esc` 收起；命令表 `COMMANDS` 同时驱动 `/help` 文案，避免两处漂移
+- 补全写回输入框时用「值比对」跳过自己触发的那次 `Changed`，否则列表会被重算成只剩一项，遍历断掉
 - `omni/loop.py` 抽出 `Sink` Protocol（`reasoning` / `content` / `end` / `note`），新增 `stats` 出参与 `cancel` 事件
 - `omni/cli.py` 加 `tui` 子命令；缺 textual 时提示 `pip install -e ".[tui]"`
 - 踩坑：`StreamSink` 的实例属性 `self.content` 遮蔽了同名方法，`run_turn` 调用时抛 `'str' object is not callable`，改名为 `content_text` / `reason_text`
-- 新增 `tests/test_tui.py`（3 个无头用例）：挂载状态、提交流式回填、`/reset` 保留 system
+- 新增 `tests/test_tui.py`（4 个无头用例）：挂载状态、提交流式回填、`/reset` 保留 system、补全列表与 Tab 遍历
 - 实测：真机模型在 TUI 内自行 `read_file` 并作答，状态栏显示 17 tok / 1.5s / 2 步
 - 契约变更：无
 
