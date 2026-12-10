@@ -28,7 +28,7 @@ HELP = """\
 /system <文本>      重设系统提示词
 /model <名字>       切换模型
 /tools             列出当前可用工具
-/reasoning on|off  切换是否显示思考过程
+/reasoning [on|off] 切换是否显示思考过程（不带参数即切换）
 """
 
 
@@ -175,7 +175,10 @@ def handle_command(
         lines = REGISTRY.describe()
         print("\n".join(lines) if lines else "(没有可用工具)")
     elif command == "/reasoning":
-        cfg.show_reasoning = rest.lower() in ("on", "1", "true", "yes")
+        if rest:
+            cfg.show_reasoning = rest.lower() in ("on", "1", "true", "yes")
+        else:
+            cfg.show_reasoning = not cfg.show_reasoning
         printer.show_reasoning = cfg.show_reasoning
         print(f"[思考过程显示：{'开' if cfg.show_reasoning else '关'}]")
     else:

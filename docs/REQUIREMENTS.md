@@ -1,6 +1,6 @@
 # omni-agent 需求
 
-最后更新：2026-12-10 ｜ 共 39 条 ｜ 当前分布：已实现 23、计划 9、未开始 1、已定 4、部分 1、未验证 1。
+最后更新：2026-12-10 ｜ 共 40 条 ｜ 当前分布：已实现 23、计划 10、未开始 1、已定 4、部分 1、未验证 1。
 
 本文是需求的唯一来源：开工前查这里，改需求改这里，改完在 [`DEVLOG.md`](DEVLOG.md) 记一条。
 
@@ -72,7 +72,7 @@
 | T-05 | 安全 | 权限等级 + 策略文件 + 二次确认 | omni/executor.py；omni/config.py · [policy] | 已实现 | P0 | read 放行；write/exec 逐次确认；network 默认 deny |
 | T-06 | 记录 | 工具调用写入 trace | omni/executor.py · _log() | 已实现 | P1 | 记录 action、参数与结果摘要 |
 | T-07 | 契约 | 工具契约文件 | contract/tool.schema.json | 已实现 | P1 | 由 python -m omni tools --json 生成 |
-| T-08 | 安全 | shell 不是沙箱：run_command 以工作目录为 cwd，但继承用户全部权限，可访问工作区之外 | omni/platform.py · Workspace.run()；omni/tools/shell.py | 已实现 | P0 | 已知边界而非缺陷；exec 确认是唯一闸门，真隔离需另做白名单/容器（未做） |
+| T-08 | 安全 | shell 不是沙箱：run_command 以工作目录为 cwd，但继承用户全部权限，可访问工作区之外 | omni/platform.py · Workspace.run()；omni/tools/shell.py | 已实现 | P0 | 已知边界而非缺陷；exec 确认是唯一闸门，真隔离留到 M4（A-02）再定 |
 
 ### M2 · 持久化与回放
 
@@ -101,6 +101,7 @@
 | 编号 | 类型 | 需求 | 实现位置 | 状态 | 优先级 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | A-01 | 功能 | Android 端按契约迁移 | — | 计划 | P3 | 黄金用例双端回放一致 |
+| A-02 | 安全 | shell 真隔离（Windows Job Object / 低权限账户；Android 限制在 app 私有目录） | — | 计划 | P2 | 用户 2026-12-10 决定暂搁置，M4 时再定；当前只有 exec 确认（见 T-08） |
 
 ### M5 · 跨设备同步
 

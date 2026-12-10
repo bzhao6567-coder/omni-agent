@@ -97,6 +97,22 @@ class TuiTest(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(self.app.suggest_active())
 
 
+    async def test_reasoning_toggles_without_argument(self) -> None:
+        async with self.app.run_test() as pilot:
+            await pilot.pause()
+            before = self.app.cfg.show_reasoning
+            self.app.run_command("/reasoning")
+            await pilot.pause()
+            self.assertNotEqual(self.app.cfg.show_reasoning, before)
+            self.app.run_command("/reasoning")
+            await pilot.pause()
+            self.assertEqual(self.app.cfg.show_reasoning, before)
+
+            self.app.run_command("/reasoning on")
+            self.assertTrue(self.app.cfg.show_reasoning)
+            self.app.run_command("/reasoning off")
+            self.assertFalse(self.app.cfg.show_reasoning)
+
     async def test_ctrl_c_copies_selection_first(self) -> None:
         async with self.app.run_test() as pilot:
             await pilot.pause()

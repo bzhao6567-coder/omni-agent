@@ -467,7 +467,10 @@ class ChatApp(App[None]):
             lines = self.registry.describe()
             self.add_note("\n".join(lines) if lines else "(没有可用工具)")
         elif command == "/reasoning":
-            self.cfg.show_reasoning = rest.lower() in ("on", "1", "true", "yes")
+            if rest:
+                self.cfg.show_reasoning = rest.lower() in ("on", "1", "true", "yes")
+            else:
+                self.cfg.show_reasoning = not self.cfg.show_reasoning
             state = "开" if self.cfg.show_reasoning else "关"
             self.add_note(f"[思考过程显示：{state}]")
         else:
