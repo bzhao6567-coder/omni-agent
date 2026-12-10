@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from pathlib import Path
@@ -44,6 +45,45 @@ HELP_TEXT = "\n".join(f"{name:<17}{desc}" for name, desc, _ in COMMANDS) + """
 
 输入 / 会列出命令：↑↓ 选择，Tab 补全并往下遍历，Esc 收起。
 Ctrl+C 中断生成，空闲时退出；Ctrl+L 清屏；Ctrl+R 切换思考显示。"""
+
+
+def copy_windows(text: str) -> bool:
+    """Windows 下直接用 Win32 剪贴板，不依赖终端是否支持 OSC 52。"""
+    try:
+        import ctypes
+
+        CF_UNICODETEXT = 13
+        GMEM_MOVEABLE = 0x0002
+        kernel32 = ctypes.windll.kernel32
+        user32 = ctypes.windll.user32
+
+        kernel32.GlobalAlloc.restype = ctypes.c_void_p
+        kernel32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+        kernel32.GlobalLock.restype = ctypes.c_void_p
+        kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+        kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+        user32.OpenClipboard.argtypes = [ctypes.c_void_p]
+        user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+        user32.SetClipboardData.restype = ctypes.c_void_p
+
+        data = text.encode("utf-16-le") + b"\x00\x00"
+        if not user32.OpenClipboard(None):
+            return False
+        try:
+            user32.EmptyClipboard()
+            handle = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+            if not handle:
+                return False
+            pointer = kernel32.GlobalLock(handle)
+            if not pointer:
+                return False
+            ctypes.memmove(pointer, data, len(data))
+            kernel32.GlobalUnlock(handle)
+            return bool(user32.SetClipboardData(CF_UNICODETEXT, handle))
+        finally:
+            user32.CloseClipboard()
+    except Exception:  # noqa: BLE001 - 剪贴板失败不该影响主流程
+        return False
 
 
 class PromptInput(Input):
@@ -157,7 +197,7 @@ class ChatApp(App[None]):
     """
 
     BINDINGS = [
-        Binding("ctrl+c", "interrupt", "中断/退出", priority=True),
+        Binding("ctrl+c", "interrupt", "复制/中断", priority=True),
         Binding("ctrl+l", "clear", "清屏"),
         Binding("ctrl+r", "toggle_reasoning", "思考"),
         Binding("ctrl+q", "quit", "退出"),
@@ -442,11 +482,23 @@ class ChatApp(App[None]):
         self.add_note(f"[思考过程显示：{state}]")
 
     def action_interrupt(self) -> None:
+        selected = self.screen.get_selected_text()
+        if selected:
+            self.write_clipboard(selected)
+            self.screen.clear_selection()
+            self.add_note(f"[已复制 {len(selected)} 字]")
+            return
         if self._busy:
             self._cancel.set()
             self.add_note("[正在中断…]")
         else:
             self.exit()
+
+    def write_clipboard(self, text: str) -> None:
+        """Windows 直接写 Win32 剪贴板；其他平台走终端的 OSC 52。"""
+        if os.name == "nt" and copy_windows(text):
+            return
+        self.copy_to_clipboard(text)
 
     # -- 确认弹窗 -----------------------------------------------------------
 

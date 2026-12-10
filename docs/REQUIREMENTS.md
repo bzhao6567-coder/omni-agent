@@ -1,6 +1,6 @@
 # omni-agent 需求
 
-最后更新：2026-12-10 ｜ 共 38 条 ｜ 当前分布：已实现 22、计划 9、未开始 1、已定 4、部分 1、未验证 1。
+最后更新：2026-12-10 ｜ 共 39 条 ｜ 当前分布：已实现 23、计划 9、未开始 1、已定 4、部分 1、未验证 1。
 
 本文是需求的唯一来源：开工前查这里，改需求改这里，改完在 [`DEVLOG.md`](DEVLOG.md) 记一条。
 
@@ -68,10 +68,11 @@
 | T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 已实现 | P0 | 最多 8 步，可用 --max-steps 调；每步写 trace |
 | T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 已实现 | P0 | 装饰器注册，加工具不改内核 |
 | T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层 |
-| T-04 | 安全 | 工作区锁定：路径解析后必须落在 workspace 内 | omni/platform.py · Workspace.resolve() | 已实现 | P0 | resolve 后校验父路径；越界作为工具错误回喂 |
+| T-04 | 安全 | 工作区锁定：路径解析后必须落在 workspace 内 | omni/platform.py · Workspace.resolve() | 已实现 | P0 | 只覆盖路径型工具（read_file / list_dir）；越界作为工具错误回喂；shell 见 T-08 |
 | T-05 | 安全 | 权限等级 + 策略文件 + 二次确认 | omni/executor.py；omni/config.py · [policy] | 已实现 | P0 | read 放行；write/exec 逐次确认；network 默认 deny |
 | T-06 | 记录 | 工具调用写入 trace | omni/executor.py · _log() | 已实现 | P1 | 记录 action、参数与结果摘要 |
 | T-07 | 契约 | 工具契约文件 | contract/tool.schema.json | 已实现 | P1 | 由 python -m omni tools --json 生成 |
+| T-08 | 安全 | shell 不是沙箱：run_command 以工作目录为 cwd，但继承用户全部权限，可访问工作区之外 | omni/platform.py · Workspace.run()；omni/tools/shell.py | 已实现 | P0 | 已知边界而非缺陷；exec 确认是唯一闸门，真隔离需另做白名单/容器（未做） |
 
 ### M2 · 持久化与回放
 

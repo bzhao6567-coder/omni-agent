@@ -97,5 +97,19 @@ class TuiTest(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(self.app.suggest_active())
 
 
+    async def test_ctrl_c_copies_selection_first(self) -> None:
+        async with self.app.run_test() as pilot:
+            await pilot.pause()
+            copied: dict[str, str] = {}
+            self.app.write_clipboard = lambda text: copied.setdefault("text", text)
+            self.app.screen.get_selected_text = lambda: "选中的内容"
+            self.app.screen.clear_selection = lambda: None
+
+            await pilot.press("ctrl+c")
+            await pilot.pause()
+            self.assertEqual(copied.get("text"), "选中的内容")
+            self.assertFalse(self.app._busy)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -26,13 +26,15 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m omni tui
 ```
 
-TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；输入 `/` 会在输入框上方弹出命令列表，`↑/↓` 选择、`Tab` 补全并继续遍历、`Esc` 收起；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
+TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出；**有选中文字时先复制**）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；输入 `/` 会在输入框上方弹出命令列表，`↑/↓` 选择、`Tab` 补全并继续遍历、`Esc` 收起；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
 
-工具只在自己被锁定的工作目录里活动：
+文件工具（`read_file` / `list_dir`）锁定在 `--workspace` 内，路径越界直接当工具错误回喂：
 
 ```bash
 python -m omni --workspace D:\code\demo run "列出目录，找出最大的三个文件"
 ```
+
+`run_command` 是例外：它在真实 shell 里以工作目录为 cwd 执行，继承你账户的全部权限，`dir D:\别的目录` 一样读得到——它唯一的边界就是 `exec` 确认。**shell 不是沙箱**，需要真隔离得另外做白名单或容器。
 
 `read` 级操作直接放行，`write` / `exec` 每次都要你按 `y`；`network` 默认禁止。`--yes` 可以一次性放行全部确认（自己清楚在做什么时再用）。
 

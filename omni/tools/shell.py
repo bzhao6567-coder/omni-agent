@@ -14,7 +14,8 @@ MAX_OUTPUT = 8000
 
 @tool(
     "run_command",
-    "在工作目录内执行一条 shell 命令，返回退出码与合并后的输出",
+    "以工作目录为 cwd 执行一条 shell 命令，返回退出码与合并后的输出。"
+    "注意：命令继承当前用户的全部权限，可以访问工作区之外的路径，属于 exec 级操作",
     permission="exec",
     parameters={
         "type": "object",

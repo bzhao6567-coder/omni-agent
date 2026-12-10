@@ -2,6 +2,15 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-10 · 选区复制与 shell 边界澄清
+
+- `Ctrl+C` 改成「有选区就先复制」：`screen.get_selected_text()` 非空则写剪贴板并清选区，否则才是中断/退出
+- Windows 走 Win32 剪贴板（ctypes 调 `OpenClipboard` / `SetClipboardData`，UTF-16LE），不依赖终端是否支持 OSC 52；其他平台回落 `App.copy_to_clipboard`
+- 需求新增 T-08：shell 不是沙箱。`run_command` 以工作目录为 cwd，但继承用户全部权限，`dir D:\其它目录` 可读；T-04 的锁定只覆盖 `read_file` / `list_dir`
+- `run_command` 的工具描述补上这一点（模型据描述向用户解释，不会再按"只能在工作目录"来回答）；`contract/tool.schema.json` 重新生成
+- 新增 1 个无头用例：`Ctrl+C` 在有选区时走复制、不打断空闲状态
+- 契约变更：`contract/tool.schema.json`（描述文案）
+
 ## 2026-12-10 · 全屏 TUI（FR-18）
 
 - 技术栈选 `textual`（三选一里唯一自带输入历史、弹窗与布局的）；内核仍零依赖，textual 进 `[project.optional-dependencies] tui`
