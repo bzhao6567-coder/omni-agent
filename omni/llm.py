@@ -41,6 +41,7 @@ class Chunk:
     reasoning: str = ""
     finish_reason: str | None = None
     usage: dict[str, Any] | None = None
+    tool_calls: list[dict[str, Any]] | None = None
 
 
 def _usage_from_timings(timings: dict[str, Any]) -> dict[str, Any]:
@@ -190,6 +191,7 @@ class LLMClient:
         *,
         temperature: float | None = None,
         max_tokens: int | None = None,
+        tools: list[dict[str, Any]] | None = None,
     ) -> Iterator[Chunk]:
         """发起一次流式对话，逐块产出增量。"""
         payload: dict[str, Any] = {
@@ -197,6 +199,8 @@ class LLMClient:
             "messages": messages,
             "stream": True,
         }
+        if tools:
+            payload["tools"] = tools
         temp = self.cfg.temperature if temperature is None else temperature
         if temp is not None:
             payload["temperature"] = temp
@@ -228,10 +232,12 @@ class LLMClient:
                     continue
                 choice = choices[0]
                 delta = choice.get("delta") or {}
+                calls = delta.get("tool_calls")
                 chunk = Chunk(
                     content=delta.get("content") or "",
                     reasoning=reasoning_text(delta),
                     finish_reason=choice.get("finish_reason"),
+                    tool_calls=calls if isinstance(calls, list) and calls else None,
                 )
-                if chunk.content or chunk.reasoning or chunk.finish_reason:
+                if chunk.content or chunk.reasoning or chunk.finish_reason or chunk.tool_calls:
                     yield chunk

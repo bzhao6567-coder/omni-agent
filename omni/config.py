@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 APP_DIR = Path(os.environ.get("OMNI_HOME") or (Path.home() / ".omni"))
 CONFIG_PATH = APP_DIR / "config.toml"
 DEFAULT_BASE_URL = "http://127.0.0.1:8081/v1"
+DEFAULT_POLICY = {"read": "allow", "write": "ask", "exec": "ask", "network": "deny"}
 
 
 @dataclass
@@ -37,6 +38,11 @@ class Config:
     show_reasoning: bool = False
     insecure: bool = False
     trace: bool = True
+    workspace: str = ""  # 空表示当前目录
+    max_steps: int = 8
+    auto_approve: bool = False
+    use_tools: bool = True
+    policy: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_POLICY))
 
     def api_root(self) -> str:
         """把 base_url 归一化成以 ``/v1`` 结尾的形式。"""
@@ -81,6 +87,15 @@ def load(path: Path | None = None) -> Config:
         cfg.retry_cap = float(server.get("retry_cap", cfg.retry_cap))
         cfg.retry_budget = float(server.get("retry_budget", cfg.retry_budget))
         cfg.insecure = bool(server.get("insecure", cfg.insecure))
+        cfg.workspace = str(server.get("workspace", cfg.workspace))
+        cfg.max_steps = int(server.get("max_steps", cfg.max_steps))
+        cfg.auto_approve = bool(server.get("auto_approve", cfg.auto_approve))
+
+        policy = _section(data, "policy")
+        for level, fallback in DEFAULT_POLICY.items():
+            value = str(policy.get(level, cfg.policy.get(level, fallback))).strip().lower()
+            if value in ("allow", "ask", "deny"):
+                cfg.policy[level] = value
 
         cfg.system = str(chat.get("system", cfg.system))
         cfg.temperature = float(chat.get("temperature", cfg.temperature))
@@ -99,5 +114,7 @@ def load(path: Path | None = None) -> Config:
         cfg.system = value
     if value := os.environ.get("OMNI_INSECURE"):
         cfg.insecure = value.strip().lower() in ("1", "true", "yes", "on")
+    if value := os.environ.get("OMNI_WORKSPACE"):
+        cfg.workspace = value
 
     return cfg

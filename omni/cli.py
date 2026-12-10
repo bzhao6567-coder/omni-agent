@@ -5,13 +5,19 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 from . import __version__
 from .config import Config, load
+from .executor import Executor
 from .llm import APIError, LLMClient
+from .loop import run_turn
+from .platform import Workspace
+from .registry import GLOBAL as REGISTRY
 from .render import Printer, enable_ansi
 from .trace import Trace
 
@@ -21,6 +27,7 @@ HELP = """\
 /reset             清空对话上下文
 /system <文本>      重设系统提示词
 /model <名字>       切换模型
+/tools             列出当前可用工具
 /reasoning on|off  切换是否显示思考过程
 """
 
@@ -37,12 +44,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--show-reasoning", action="store_true", help="显示模型思考过程")
     parser.add_argument("--no-color", action="store_true", help="关闭 ANSI 彩色输出")
     parser.add_argument("--no-trace", action="store_true", help="不写调用日志")
+    parser.add_argument("--workspace", help="限制工具活动范围，默认当前目录")
+    parser.add_argument("--yes", action="store_true", help="自动同意所有二次确认（危险）")
+    parser.add_argument("--no-tools", action="store_true", help="不启用工具，只聊天")
+    parser.add_argument("--max-steps", type=int, help="一轮内最多几步工具调用，默认 8")
 
     sub = parser.add_subparsers(dest="cmd")
     sub.add_parser("chat", help="进入交互会话（默认）")
 
     run = sub.add_parser("run", help="单次执行一条指令")
     run.add_argument("prompt", nargs="+")
+
+    tools_cmd = sub.add_parser("tools", help="列出可用工具")
+    tools_cmd.add_argument("--json", action="store_true", help="输出 OpenAI tools 数组")
 
     sub.add_parser("models", help="列出服务端可用模型")
     sub.add_parser("config", help="打印当前生效配置")
@@ -62,53 +76,68 @@ def apply_overrides(cfg: Config, args: argparse.Namespace) -> Config:
         cfg.show_reasoning = True
     if args.no_trace:
         cfg.trace = False
+    if args.workspace:
+        cfg.workspace = args.workspace
+    if args.yes:
+        cfg.auto_approve = True
+    if args.no_tools:
+        cfg.use_tools = False
+    if args.max_steps:
+        cfg.max_steps = max(1, args.max_steps)
     return cfg
 
 
-def stream_reply(
+def make_confirm(cfg: Config, printer: Printer):
+    """二次确认：自动放行 / 交互询问 / 非交互直接拒。"""
+    if cfg.auto_approve:
+        return lambda _preview: True
+    if not sys.stdin.isatty():
+        return lambda _preview: False
+
+    def confirm(preview: str) -> bool:
+        printer.note(f"⚠ 待确认：{preview}")
+        try:
+            answer = input("  允许？[y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        return answer in ("y", "yes")
+
+    return confirm
+
+
+def build_runtime(cfg: Config, printer: Printer, trace: Trace):
+    """组装工作目录、注册表与执行器。"""
+    from . import tools  # noqa: F401 - 导入即注册内置工具
+
+    root = Path(cfg.workspace) if cfg.workspace else Path.cwd()
+    workspace = Workspace(root)
+    executor = Executor(
+        REGISTRY,
+        workspace,
+        cfg.policy,
+        confirm=make_confirm(cfg, printer),
+        trace=trace,
+    )
+    return workspace, executor
+
+
+def turn(
     client: LLMClient,
     cfg: Config,
     printer: Printer,
-    history: list[dict[str, Any]],
     trace: Trace,
+    history: list[dict[str, Any]],
+    executor: Executor,
 ) -> str:
-    """跑完一轮对话，把增量直接打到终端。"""
-    parts: list[str] = []
-    thoughts: list[str] = []
-    usage: dict[str, Any] = {}
-    started = time.perf_counter()
-
-    try:
-        for chunk in client.chat_stream(history):
-            if chunk.reasoning:
-                thoughts.append(chunk.reasoning)
-                printer.reasoning(chunk.reasoning)
-            if chunk.content:
-                parts.append(chunk.content)
-                printer.content(chunk.content)
-            if chunk.usage:
-                usage.update(chunk.usage)
-    finally:
-        printer.end()
-
-    elapsed = round(time.perf_counter() - started, 2)
-    answer = "".join(parts)
-    if answer:
-        history.append({"role": "assistant", "content": answer})
-
-    trace.record(
-        "reply",
-        model=client.model,
-        content=answer,
-        reasoning="".join(thoughts),
-        usage=usage,
-        elapsed_s=elapsed,
+    return run_turn(
+        client=client,
+        cfg=cfg,
+        history=history,
+        printer=printer,
+        trace=trace,
+        executor=executor,
+        registry=REGISTRY,
     )
-    if usage:
-        printer.note(
-            f"[{usage.get('completion_tokens', '?')} tok · {elapsed}s]"
-        )
-    return answer
 
 
 def handle_command(
@@ -141,6 +170,9 @@ def handle_command(
             print(f"[模型已切换：{rest}]")
         else:
             print(f"当前模型：{client.model}")
+    elif command == "/tools":
+        lines = REGISTRY.describe()
+        print("\n".join(lines) if lines else "(没有可用工具)")
     elif command == "/reasoning":
         cfg.show_reasoning = rest.lower() in ("on", "1", "true", "yes")
         printer.show_reasoning = cfg.show_reasoning
@@ -153,6 +185,7 @@ def handle_command(
 def cmd_chat(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
     printer = Printer(color=not args.no_color, show_reasoning=cfg.show_reasoning)
     client = LLMClient(cfg, notify=lambda msg: printer.note("↻ " + msg))
+    workspace, executor = build_runtime(cfg, printer, trace)
     history: list[dict[str, Any]] = []
     if cfg.system:
         history.append({"role": "system", "content": cfg.system})
@@ -162,6 +195,8 @@ def cmd_chat(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
         print(f"模型：{client.model}")
     except Exception as exc:  # noqa: BLE001 - 连不上也不该拦住进入会话
         print(f"模型：未就绪（{exc}）")
+    print(f"工作目录：{workspace.root}")
+    print(f"工具：{'开启' if cfg.use_tools else '关闭'}（/tools 查看）")
     print("输入 /help 查看命令，/exit 退出\n")
 
     while True:
@@ -177,35 +212,37 @@ def cmd_chat(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
                 return 0
             continue
 
+        mark = len(history)
         history.append({"role": "user", "content": line})
         trace.record("user", content=line)
         try:
-            stream_reply(client, cfg, printer, history, trace)
+            turn(client, cfg, printer, trace, history, executor)
         except KeyboardInterrupt:
             print("\n[已中断]")
-            history.pop()
+            del history[mark:]
         except APIError as exc:
             print(f"\n[请求失败] {exc}")
-            history.pop()
+            del history[mark:]
         except Exception as exc:  # noqa: BLE001
             print(f"\n[错误] {exc}")
-            history.pop()
+            del history[mark:]
         print()
 
 
 def cmd_run(cfg: Config, args: argparse.Namespace, trace: Trace) -> int:
     printer = Printer(color=not args.no_color, show_reasoning=cfg.show_reasoning)
     client = LLMClient(cfg, notify=lambda msg: printer.note("↻ " + msg))
+    workspace, executor = build_runtime(cfg, printer, trace)
     prompt = " ".join(args.prompt)
 
     history: list[dict[str, Any]] = []
     if cfg.system:
         history.append({"role": "system", "content": cfg.system})
     history.append({"role": "user", "content": prompt})
-    trace.record("user", content=prompt)
+    trace.record("user", content=prompt, workspace=str(workspace.root))
 
     try:
-        stream_reply(client, cfg, printer, history, trace)
+        turn(client, cfg, printer, trace, history, executor)
     except KeyboardInterrupt:
         print("\n[已中断]")
         return 130
@@ -250,6 +287,23 @@ def cmd_config(cfg: Config) -> int:
     print(f"timeout      {cfg.timeout}s")
     print(f"reasoning    {'显示' if cfg.show_reasoning else '隐藏'}")
     print(f"trace        {'开启' if cfg.trace else '关闭'}")
+    print(f"workspace    {cfg.workspace or '(当前目录)'}")
+    print(f"tools        {'开启' if cfg.use_tools else '关闭'}")
+    print(f"max_steps    {cfg.max_steps}")
+    policy = ", ".join(f"{level}={mode}" for level, mode in cfg.policy.items())
+    print(f"policy       {policy}")
+    print(f"auto_approve {'是（危险）' if cfg.auto_approve else '否'}")
+    return 0
+
+
+def cmd_tools(as_json: bool) -> int:
+    from . import tools  # noqa: F401 - 导入即注册内置工具
+
+    if as_json:
+        print(json.dumps(REGISTRY.schemas(), ensure_ascii=False, indent=2))
+        return 0
+    lines = REGISTRY.describe()
+    print("\n".join(lines) if lines else "(没有可用工具)")
     return 0
 
 
@@ -268,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_models(cfg)
     if args.cmd == "config":
         return cmd_config(cfg)
+    if args.cmd == "tools":
+        return cmd_tools(args.json)
 
     trace = Trace(enabled=cfg.trace)
     if args.cmd == "run":

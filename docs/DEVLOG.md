@@ -2,6 +2,21 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-10 · M1 工具循环与权限
+
+- 新增 `omni/registry.py`：工具 = 名字 + 描述 + 权限等级 + JSON Schema + 函数，装饰器注册
+- 新增 `omni/platform.py`：`Workspace` 锁定根目录，`resolve()` 越界即抛；命令输出按 UTF-8 / GBK 兜底解码
+- 新增 `omni/executor.py`：`allow` 放行、`ask` 逐次确认、`deny` 直接拒；被拒也回喂给模型
+- 新增 `omni/tools/`：`read_file`（带行号、可 offset/limit）、`list_dir`、`run_command`（30s 超时、输出截断）
+- 新增 `omni/loop.py`：流式 tool_calls 增量按 index 合并，多步循环，`--max-steps` 默认 8
+- `omni/llm.py`：`chat_stream` 支持 `tools` 参数，`Chunk` 带 `tool_calls`
+- `omni/config.py`：新增 `workspace` / `max_steps` / `auto_approve` / `use_tools` / `[policy]`
+- `omni/cli.py`：`--workspace` `--yes` `--no-tools` `--max-steps`，新增 `tools` 子命令与 `/tools`
+- 新增 `contract/tool.schema.json`：`python -m omni tools --json` 生成，双端同步点
+- 新增 `tests/test_tools.py`（13 个用例）：越界拦截、行号、状态码、ask/deny/allow 三条路径
+- 实测：模型自行调用 `list_dir` + `read_file` 并总结；`exec` 在非交互下按拒绝处理；越界路径返回错误而非崩溃
+- 契约变更：新增 `contract/tool.schema.json`
+
 ## 2026-12-10 · 思考内容兼容 reasoning 字段（Q-02）
 
 - `omni/llm.py` 新增 `reasoning_text()`：`reasoning_content` 与 `reasoning` 都认，前者优先

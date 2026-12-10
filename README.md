@@ -4,7 +4,7 @@
 
 > 它不是聊天客户端。模型只负责决策，真正干活的是被它调用的工具。
 
-**当前进度：M0 已完成** —— 可以对话的命令行客户端，流式输出、思考过程分离、调用留痕。工具调用从 M1 开始。
+**当前进度：M1 主体完成** —— 模型可以自己决定读文件、列目录、跑命令：工具循环、工作区锁定、权限分级与二次确认都已可用。工具调用回放留到 M2。
 
 ## 快速开始
 
@@ -14,8 +14,17 @@
 python -m omni                          # 进入交互会话
 python -m omni run "解释这段报错"         # 单次执行
 python -m omni models                   # 列出服务端模型
+python -m omni tools                    # 列出可用工具
 python -m omni config                   # 打印生效配置
 ```
+
+工具只在自己被锁定的工作目录里活动：
+
+```bash
+python -m omni --workspace D:\code\demo run "列出目录，找出最大的三个文件"
+```
+
+`read` 级操作直接放行，`write` / `exec` 每次都要你按 `y`；`network` 默认禁止。`--yes` 可以一次性放行全部确认（自己清楚在做什么时再用）。
 
 默认连接 `http://127.0.0.1:8081/v1`（llama.cpp 的 llama-server）。接公网服务时：
 
@@ -41,6 +50,12 @@ temperature = 0.7
 
 [ui]
 show_reasoning = false
+
+[policy]
+read    = "allow"
+write   = "ask"
+exec    = "ask"
+network = "deny"
 ```
 
 ## 设计原则
@@ -53,14 +68,17 @@ show_reasoning = false
 ## 目录
 
 ```
-omni/            内核：配置、协议客户端、渲染、日志、入口
+omni/            内核：配置、协议客户端、工具注册表、执行闸门、循环、渲染、日志
+omni/tools/      内置工具：读文件、列目录、执行命令
+contract/        工具契约（JSON Schema），双端迁移的同步点
+tests/           单元测试（协议解析、重试、工作区与权限）
 docs/            需求、模块台账、开发日志、双端对齐表
 ```
 
 ## 路线图
 
 - [x] M0 聊天 CLI：流式、思考分离、JSONL 留痕
-- [ ] M1 工具调用：读文件、列目录、执行命令，权限分级
+- [x] M1 工具调用：读文件、列目录、执行命令，权限分级（回放留到 M2）
 - [ ] M2 会话持久化与回放
 - [ ] M3 代码库理解：检索、补丁
 - [ ] M4 Android 端迁移

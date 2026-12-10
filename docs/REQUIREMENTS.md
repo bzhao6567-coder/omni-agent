@@ -1,6 +1,6 @@
 # omni-agent 需求
 
-最后更新：2026-12-09 ｜ 共 37 条 ｜ 当前分布：已实现 14、计划 9、未开始 8、已定 4、部分 1、未验证 1。
+最后更新：2026-12-10 ｜ 共 37 条 ｜ 当前分布：已实现 21、计划 9、未开始 1、已定 4、部分 1、未验证 1。
 
 本文是需求的唯一来源：开工前查这里，改需求改这里，改完在 [`DEVLOG.md`](DEVLOG.md) 记一条。
 
@@ -52,7 +52,7 @@
 | FR-15 | 记录 | 每次请求写一行 JSONL（模型、耗时、用量） | omni/trace.py | 部分 | P1 | 未记录完整 messages |
 | FR-16 | 记录 | 会话可回放 | — | 未开始 | P2 | 归入 M2 |
 | NFR-01 | 非功能 | Python 3.11+；零第三方依赖 | pyproject.toml | 已实现 | P0 | — |
-| NFR-02 | 非功能 | 单模块不超过 400 行 | — | 已实现 | P2 | 当前最大 cli.py 279 行 |
+| NFR-02 | 非功能 | 单模块不超过 400 行 | — | 已实现 | P2 | 当前最大 cli.py 335 行 |
 | NFR-03 | 非功能 | 内核不 import 平台专有库 | omni/* | 已实现 | P1 | — |
 | M0-ACE | 验收 | 连续对话 20 轮不崩 | — | 未验证 | P1 | 目前只跑过单轮与两轮 |
 | EXT-01 | 功能 | 模型自动探测（读取 /v1/models） | omni/llm.py · model 属性 | 已实现 | P2 | 原需求之外 |
@@ -64,13 +64,13 @@
 | 编号 | 类型 | 需求 | 实现位置 | 状态 | 优先级 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-17 | 功能 | 多模态输入：图片以 URL 或 base64 传入，按模型能力自动启用 | omni/llm.py · content 组装；omni/config.py · multimodal | 计划 | P2 | 默认开，可配置关闭；模型不支持时降级为纯文本 |
-| T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 未开始 | P0 | 内核从单轮到多轮的唯一改动 |
-| T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 未开始 | P0 | 装饰器注册，加工具不改内核 |
-| T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 未开始 | P0 | 只读优先 |
-| T-04 | 安全 | 工作区锁定：路径解析后必须落在 workspace 内 | omni/platform.py | 未开始 | P0 | 越界直接拒绝 |
-| T-05 | 安全 | 权限等级 + 策略文件 + 二次确认 | omni/config.py；omni/cli.py | 未开始 | P0 | read 放行；write/exec 逐次确认 |
-| T-06 | 记录 | 工具调用写入 trace | omni/trace.py | 未开始 | P1 | 为 M2 回放打底 |
-| T-07 | 契约 | 工具契约文件 | contract/tool.schema.json | 未开始 | P1 | 双端迁移的同步点 |
+| T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 已实现 | P0 | 最多 8 步，可用 --max-steps 调；每步写 trace |
+| T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 已实现 | P0 | 装饰器注册，加工具不改内核 |
+| T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层 |
+| T-04 | 安全 | 工作区锁定：路径解析后必须落在 workspace 内 | omni/platform.py · Workspace.resolve() | 已实现 | P0 | resolve 后校验父路径；越界作为工具错误回喂 |
+| T-05 | 安全 | 权限等级 + 策略文件 + 二次确认 | omni/executor.py；omni/config.py · [policy] | 已实现 | P0 | read 放行；write/exec 逐次确认；network 默认 deny |
+| T-06 | 记录 | 工具调用写入 trace | omni/executor.py · _log() | 已实现 | P1 | 记录 action、参数与结果摘要 |
+| T-07 | 契约 | 工具契约文件 | contract/tool.schema.json | 已实现 | P1 | 由 python -m omni tools --json 生成 |
 
 ### M2 · 持久化与回放
 
