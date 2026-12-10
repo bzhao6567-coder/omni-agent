@@ -2,4 +2,4 @@
 
 """OmniAgent —— 接入 OpenAI 兼容接口的本地 Agent 运行时。"""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

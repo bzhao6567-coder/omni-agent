@@ -4,11 +4,11 @@
 
 > 它不是聊天客户端。模型只负责决策，真正干活的是被它调用的工具。
 
-**当前进度：M1 主体完成** —— 模型可以自己决定读文件、列目录、跑命令：工具循环、工作区锁定、权限分级与二次确认都已可用。工具调用回放留到 M2。
+**当前进度：M1 主体完成** —— 模型可以自己决定读文件、列目录、跑命令：工具循环、工作区锁定、权限分级与二次确认都已可用；另有一套全屏 TUI（`omni tui`）供人工操作。工具调用回放留到 M2。
 
 ## 快速开始
 
-零第三方依赖，Python 3.11+ 直接跑：
+内核零第三方依赖，Python 3.11+ 直接跑：
 
 ```bash
 python -m omni                          # 进入交互会话
@@ -17,6 +17,16 @@ python -m omni models                   # 列出服务端模型
 python -m omni tools                    # 列出可用工具
 python -m omni config                   # 打印生效配置
 ```
+
+想要更适合人工操作的全屏界面，再装一个可选依赖 `textual`：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[tui]"
+.\.venv\Scripts\python.exe -m omni tui
+```
+
+TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
 
 工具只在自己被锁定的工作目录里活动：
 
@@ -63,13 +73,14 @@ network = "deny"
 1. **只接 API，端上不推理** —— 两端都不承担推理，因此不需要 tokenizer、embedding 或推理运行时。
 2. **协议优先，双端原生** —— 共享消息模型、工具清单、存储 schema 与黄金用例，不共享 UI。
 3. **单端先行，迁移留痕** —— 先在 Windows 写完整，模块按 `pure / thin / native` 标注耦合度。
-4. **零依赖起步** —— M0 只用标准库，避免多 Python 环境下的安装摩擦。
+4. **零依赖起步** —— 内核只用标准库，避免多 Python 环境下的安装摩擦；界面层（TUI）允许可选依赖。
 
 ## 目录
 
 ```
 omni/            内核：配置、协议客户端、工具注册表、执行闸门、循环、渲染、日志
 omni/tools/      内置工具：读文件、列目录、执行命令
+omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）
 docs/            需求、模块台账、开发日志、双端对齐表

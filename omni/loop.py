@@ -8,15 +8,24 @@
 from __future__ import annotations
 
 import json
+import threading
 import time
-from typing import Any
+from typing import Any, Protocol
 
 from .config import Config
 from .executor import Executor
 from .llm import LLMClient
 from .registry import Registry
-from .render import Printer
 from .trace import Trace
+
+
+class Sink(Protocol):
+    """终端或 TUI 只要有这四个方法，就能接住循环的输出。"""
+
+    def reasoning(self, text: str) -> None: ...
+    def content(self, text: str) -> None: ...
+    def end(self) -> None: ...
+    def note(self, text: str) -> None: ...
 
 
 def _merge_calls(pending: dict[int, dict[str, str]], deltas: list[dict[str, Any]]) -> None:
@@ -48,10 +57,12 @@ def run_turn(
     client: LLMClient,
     cfg: Config,
     history: list[dict[str, Any]],
-    printer: Printer,
+    printer: Sink,
     trace: Trace,
     executor: Executor,
     registry: Registry,
+    stats: dict[str, Any] | None = None,
+    cancel: threading.Event | None = None,
 ) -> str:
     """跑完一轮（可能包含多次工具调用），把增量直接打到终端。"""
     schemas = registry.schemas() if cfg.use_tools else []
@@ -65,6 +76,8 @@ def run_turn(
         started = time.perf_counter()
 
         for chunk in client.chat_stream(history, tools=schemas):
+            if cancel is not None and cancel.is_set():
+                raise KeyboardInterrupt
             if chunk.reasoning:
                 thoughts.append(chunk.reasoning)
                 printer.reasoning(chunk.reasoning)
@@ -80,6 +93,9 @@ def run_turn(
         elapsed = round(time.perf_counter() - started, 2)
         content = "".join(parts)
         calls = [pending[index] for index in sorted(pending)]
+
+        if stats is not None:
+            stats.update(usage=usage, elapsed_s=elapsed, steps=step)
 
         trace.record(
             "reply",

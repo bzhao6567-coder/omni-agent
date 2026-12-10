@@ -21,6 +21,7 @@
 | 循环 | `omni/loop.py` | pure | 直接照抄 | 工具调用增量合并、步数上限 |
 | 渲染 | `omni/render.py` | thin | 整体替换为 Compose 渲染 | 只处理 ANSI |
 | 入口 | `omni/cli.py` | thin | 替换为 Compose 导航 | 命令语义保留 |
+| 全屏界面 | `omni/tui/` | native | 必须重写为 Compose | 可选依赖 textual，内核不感知 |
 | 调用日志 | `omni/trace.py` | pure | 直接复用 | 路径改应用私有目录 |
 
 ## 变更规则

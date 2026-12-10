@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="cmd")
     sub.add_parser("chat", help="进入交互会话（默认）")
+    sub.add_parser("tui", help="全屏终端界面（需要 textual）")
 
     run = sub.add_parser("run", help="单次执行一条指令")
     run.add_argument("prompt", nargs="+")
@@ -326,6 +327,17 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_tools(args.json)
 
     trace = Trace(enabled=cfg.trace)
+    if args.cmd == "tui":
+        try:
+            from .tui import launch
+        except ImportError as exc:
+            print(
+                "[错误] 缺少 TUI 依赖，先安装：python -m pip install textual\n"
+                f"       ({exc})",
+                file=sys.stderr,
+            )
+            return 1
+        return launch(cfg, trace)
     if args.cmd == "run":
         return cmd_run(cfg, args, trace)
     return cmd_chat(cfg, args, trace)

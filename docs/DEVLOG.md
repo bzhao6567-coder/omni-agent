@@ -2,6 +2,20 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-10 · 全屏 TUI（FR-18）
+
+- 技术栈选 `textual`（三选一里唯一自带输入历史、弹窗与布局的）；内核仍零依赖，textual 进 `[project.optional-dependencies] tui`
+- 新增 `omni/tui/app.py`：`ChatApp` = Header + 转录区 + 输入框 + 状态栏；`StreamSink` 把内核增量按 20fps 搬到 UI 线程
+- 工作线程用 `@work(thread=True, exclusive=True)` 跑 `run_turn`；`_confirm` 用 `push_screen` + `threading.Event` 阻塞工作线程等确认结果
+- 快捷键：Ctrl+C 中断生成（空闲时退出）、Ctrl+L 清屏、Ctrl+R 切思考；斜杠命令 `/help /reset /clear /model /tools /reasoning /exit`
+- 新增 `omni/tui/screens.py`：`ConfirmScreen(ModalScreen[bool])`，y / n / Esc 与按钮
+- `omni/loop.py` 抽出 `Sink` Protocol（`reasoning` / `content` / `end` / `note`），新增 `stats` 出参与 `cancel` 事件
+- `omni/cli.py` 加 `tui` 子命令；缺 textual 时提示 `pip install -e ".[tui]"`
+- 踩坑：`StreamSink` 的实例属性 `self.content` 遮蔽了同名方法，`run_turn` 调用时抛 `'str' object is not callable`，改名为 `content_text` / `reason_text`
+- 新增 `tests/test_tui.py`（3 个无头用例）：挂载状态、提交流式回填、`/reset` 保留 system
+- 实测：真机模型在 TUI 内自行 `read_file` 并作答，状态栏显示 17 tok / 1.5s / 2 步
+- 契约变更：无
+
 ## 2026-12-10 · M1 工具循环与权限
 
 - 新增 `omni/registry.py`：工具 = 名字 + 描述 + 权限等级 + JSON Schema + 函数，装饰器注册

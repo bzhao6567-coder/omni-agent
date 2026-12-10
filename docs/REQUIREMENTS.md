@@ -1,6 +1,6 @@
 # omni-agent 需求
 
-最后更新：2026-12-10 ｜ 共 37 条 ｜ 当前分布：已实现 21、计划 9、未开始 1、已定 4、部分 1、未验证 1。
+最后更新：2026-12-10 ｜ 共 38 条 ｜ 当前分布：已实现 22、计划 9、未开始 1、已定 4、部分 1、未验证 1。
 
 本文是需求的唯一来源：开工前查这里，改需求改这里，改完在 [`DEVLOG.md`](DEVLOG.md) 记一条。
 
@@ -51,7 +51,7 @@
 | FR-10 | 功能 | 中文输入输出不乱码 | omni/cli.py 重设编码；omni/render.py | 已实现 | P0 | 实测通过 |
 | FR-15 | 记录 | 每次请求写一行 JSONL（模型、耗时、用量） | omni/trace.py | 部分 | P1 | 未记录完整 messages |
 | FR-16 | 记录 | 会话可回放 | — | 未开始 | P2 | 归入 M2 |
-| NFR-01 | 非功能 | Python 3.11+；零第三方依赖 | pyproject.toml | 已实现 | P0 | — |
+| NFR-01 | 非功能 | Python 3.11+；内核零第三方依赖（TUI 层除外） | pyproject.toml · optional-dependencies | 已实现 | P0 | TUI 用 textual，不带它也能跑 CLI |
 | NFR-02 | 非功能 | 单模块不超过 400 行 | — | 已实现 | P2 | 当前最大 cli.py 335 行 |
 | NFR-03 | 非功能 | 内核不 import 平台专有库 | omni/* | 已实现 | P1 | — |
 | M0-ACE | 验收 | 连续对话 20 轮不崩 | — | 未验证 | P1 | 目前只跑过单轮与两轮 |
@@ -64,6 +64,7 @@
 | 编号 | 类型 | 需求 | 实现位置 | 状态 | 优先级 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-17 | 功能 | 多模态输入：图片以 URL 或 base64 传入，按模型能力自动启用 | omni/llm.py · content 组装；omni/config.py · multimodal | 计划 | P2 | 默认开，可配置关闭；模型不支持时降级为纯文本 |
+| FR-18 | 功能 | 全屏 TUI：转录区、输入历史、状态栏、确认弹窗、Ctrl+C 中断 | omni/tui/（可选依赖 textual） | 已实现 | P1 | 与 CLI 共用同一内核；无 textual 时提示安装 |
 | T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 已实现 | P0 | 最多 8 步，可用 --max-steps 调；每步写 trace |
 | T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 已实现 | P0 | 装饰器注册，加工具不改内核 |
 | T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层 |
