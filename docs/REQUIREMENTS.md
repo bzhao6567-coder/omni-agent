@@ -41,7 +41,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | FR-01 | 功能 | 支持任意 OpenAI 兼容的 /v1/chat/completions | omni/llm.py · chat_stream() | 已实现 | P0 | — |
 | FR-02 | 功能 | base_url 可配；http 与 https 均可；默认校验证书 | omni/config.py · api_root()；ssl 默认上下文 | 已实现 | P0 | insecure 仅配置文件可开 |
-| FR-03 | 功能 | 流式输出；思考内容与正文分开渲染 | omni/llm.py 解析 reasoning_content；omni/render.py 分流 | 已实现 | P0 | 只识别 reasoning_content 一种字段名 |
+| FR-03 | 功能 | 流式输出；思考内容与正文分开渲染（兼容 reasoning_content 与 reasoning） | omni/llm.py · reasoning_text()；omni/render.py 分流 | 已实现 | P0 | 两种字段名都认，reasoning_content 优先（Q-02） |
 | FR-04 | 安全 | 密钥不写入日志 | omni/config.py 读环境变量与 TOML；omni/trace.py 白名单字段 | 已实现 | P0 | 配置文件内为明文 |
 | FR-05 | 功能 | 请求失败重试：错误分类（408/425/429/5xx 重试，4xx 不重试）+ 指数退避 + 尊重 Retry-After；已开始输出后不重试 | omni/llm.py · _open() / retry_delay() / parse_retry_after() | 已实现 | P1 | 等量抖动，下界为标称值一半；最多重试 3 次，总预算 30 秒 |
 | FR-06 | 功能 | 超时可配置 | omni/config.py · timeout | 已实现 | P1 | — |

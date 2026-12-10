@@ -58,6 +58,15 @@ def _usage_from_timings(timings: dict[str, Any]) -> dict[str, Any]:
 RETRYABLE_STATUS = frozenset({408, 425, 429, 500, 502, 503, 504})
 
 
+def reasoning_text(delta: dict[str, Any]) -> str:
+    """取增量里的思考内容。
+
+    字段名各家不同：DeepSeek / llama.cpp 用 ``reasoning_content``，
+    OpenRouter 系用 ``reasoning``。两个都认，前者优先。
+    """
+    return delta.get("reasoning_content") or delta.get("reasoning") or ""
+
+
 def retry_delay(attempt: int, base: float, cap: float) -> float:
     """等量抖动：标称值的一半固定，另一半随机。
 
@@ -221,7 +230,7 @@ class LLMClient:
                 delta = choice.get("delta") or {}
                 chunk = Chunk(
                     content=delta.get("content") or "",
-                    reasoning=delta.get("reasoning_content") or "",
+                    reasoning=reasoning_text(delta),
                     finish_reason=choice.get("finish_reason"),
                 )
                 if chunk.content or chunk.reasoning or chunk.finish_reason:

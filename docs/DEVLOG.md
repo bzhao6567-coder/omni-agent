@@ -2,6 +2,13 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-10 · 思考内容兼容 reasoning 字段（Q-02）
+
+- `omni/llm.py` 新增 `reasoning_text()`：`reasoning_content` 与 `reasoning` 都认，前者优先
+- 新增 `tests/test_stream.py`：本地 SSE 服务模拟两种字段名混流，验证拼接结果与优先级
+- 需求表 FR-03 备注同步为「两种字段名都认」；Q-02 从决策落到实现
+- 契约变更：无
+
 ## 2026-12-09 · 需求表改用 Markdown
 
 - `docs/requirements.csv` 换成 `docs/REQUIREMENTS.md`：背景、边界、里程碑与 37 条条目收进一个文件，条目按版本分组
