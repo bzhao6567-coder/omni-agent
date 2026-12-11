@@ -35,7 +35,7 @@ class Config:
     retry_base: float = 0.5
     retry_cap: float = 8.0
     retry_budget: float = 30.0
-    show_reasoning: bool = False
+    show_reasoning: bool = True
     insecure: bool = False
     trace: bool = True
     workspace: str = ""  # 空表示当前目录

@@ -2,6 +2,14 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-11 · 默认显示思考过程 + 面试材料
+
+- `Config.show_reasoning` 默认改 True：模型一开口就能看到思考，不用每次加 `--show-reasoning`
+- CLI 新增 `--no-reasoning`（`--show-reasoning` 保留为兼容别名，文案标注"已默认开启"）；`/reasoning` 仍可随时切换
+- 新增 `docs/INTERVIEW.md`：技术栈总表、10 个可深讲的技术点、15 个高频问答、能力边界与 30 天补齐计划、5 分钟演示脚本
+- NFR-02 改为「部分」：`tui/app.py` 539 行超过自定的 400 行上限，记入待拆分
+- 契约变更：无
+
 ## 2026-12-10 · /reasoning 改为切换式
 
 - `/reasoning` 不带参数即取反；`/reasoning on|off` 仍可显式指定，CLI 与 TUI 行为一致

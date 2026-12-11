@@ -41,7 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", help="覆盖模型名")
     parser.add_argument("--key", help="覆盖 API Key")
     parser.add_argument("--system", help="覆盖系统提示词")
-    parser.add_argument("--show-reasoning", action="store_true", help="显示模型思考过程")
+    parser.add_argument("--show-reasoning", action="store_true", help="显示模型思考过程（已默认开启）")
+    parser.add_argument("--no-reasoning", action="store_true", help="隐藏模型思考过程")
     parser.add_argument("--no-color", action="store_true", help="关闭 ANSI 彩色输出")
     parser.add_argument("--no-trace", action="store_true", help="不写调用日志")
     parser.add_argument("--workspace", help="限制工具活动范围，默认当前目录")
@@ -75,6 +76,8 @@ def apply_overrides(cfg: Config, args: argparse.Namespace) -> Config:
         cfg.system = args.system
     if args.show_reasoning:
         cfg.show_reasoning = True
+    if args.no_reasoning:
+        cfg.show_reasoning = False
     if args.no_trace:
         cfg.trace = False
     if args.workspace:

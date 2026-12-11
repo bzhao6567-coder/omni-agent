@@ -52,7 +52,7 @@
 | FR-15 | 记录 | 每次请求写一行 JSONL（模型、耗时、用量） | omni/trace.py | 部分 | P1 | 未记录完整 messages |
 | FR-16 | 记录 | 会话可回放 | — | 未开始 | P2 | 归入 M2 |
 | NFR-01 | 非功能 | Python 3.11+；内核零第三方依赖（TUI 层除外） | pyproject.toml · optional-dependencies | 已实现 | P0 | TUI 用 textual，不带它也能跑 CLI |
-| NFR-02 | 非功能 | 单模块不超过 400 行 | — | 已实现 | P2 | 当前最大 cli.py 335 行 |
+| NFR-02 | 非功能 | 单模块不超过 400 行 | — | 部分 | P2 | `tui/app.py` 539 行超限，待按「补全/渲染/确认」拆分；其余最大 cli.py 353 行 |
 | NFR-03 | 非功能 | 内核不 import 平台专有库 | omni/* | 已实现 | P1 | — |
 | M0-ACE | 验收 | 连续对话 20 轮不崩 | — | 未验证 | P1 | 目前只跑过单轮与两轮 |
 | EXT-01 | 功能 | 模型自动探测（读取 /v1/models） | omni/llm.py · model 属性 | 已实现 | P2 | 原需求之外 |

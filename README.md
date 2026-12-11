@@ -36,7 +36,7 @@ python -m omni --workspace D:\code\demo run "列出目录，找出最大的三�
 
 `run_command` 是例外：它在真实 shell 里以工作目录为 cwd 执行，继承你账户的全部权限，`dir D:\别的目录` 一样读得到——它唯一的边界就是 `exec` 确认。**shell 不是沙箱**，需要真隔离得另外做白名单或容器。
 
-`read` 级操作直接放行，`write` / `exec` 每次都要你按 `y`；`network` 默认禁止。`--yes` 可以一次性放行全部确认（自己清楚在做什么时再用）。
+`read` 级操作直接放行，`write` / `exec` 每次都要你按 `y`；`network` 默认禁止。`--yes` 可以一次性放行全部确认（自己清楚在做什么时再用）。模型的思考过程默认显示，用 `--no-reasoning` 或 `/reasoning` 可随时关掉。
 
 默认连接 `http://127.0.0.1:8081/v1`（llama.cpp 的 llama-server）。接公网服务时：
 
@@ -61,7 +61,7 @@ system      = "你是一名简洁的编程助手"
 temperature = 0.7
 
 [ui]
-show_reasoning = false
+show_reasoning = true   # 默认显示思考过程；不想看就设 false，或命令行加 --no-reasoning
 
 [policy]
 read    = "allow"
@@ -85,7 +85,7 @@ omni/tools/      内置工具：读文件、列目录、执行命令
 omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）
-docs/            需求、模块台账、开发日志、双端对齐表
+docs/            需求、模块台账、开发日志、双端对齐表、面试材料（INTERVIEW.md）
 ```
 
 ## 路线图
