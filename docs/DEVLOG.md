@@ -2,6 +2,15 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-13 · 契约导出改为 Python 直接落盘
+
+- 新增 `search_cases` 工具（BM25，纯标准库）：`tokenize` 英文按词、中文按单字 + 相邻双字；`rank()` 是换向量召回的唯一切换点
+- `omni tools` 新增 `--out PATH`：由 Python 以 UTF-8 + LF 直接写文件，不再经过 shell 管道
+- 起因：`python -m omni tools --json | Set-Content` 在中文 Windows 上出乱码。`Set-Content -Encoding utf8` 本身没错，坏在管道——PowerShell 用控制台代码页解码原生进程的 stdout，遇到 UTF-8 字节就产生 U+FFFD，再编码落盘就固化成乱码
+- 契约重新生成：4 个工具，`json.load` 通过，无替换字符
+- 新增 `tests/test_cli.py`：断言导出文件是合法 UTF-8、含中文、无 U+FFFD、纯 LF
+- 版本 0.5.0；27 个测试通过
+
 ## 2026-12-11 · 默认显示思考过程 + 面试材料
 
 - `Config.show_reasoning` 默认改 True：模型一开口就能看到思考，不用每次加 `--show-reasoning`

@@ -67,7 +67,7 @@
 | FR-18 | 功能 | 全屏 TUI：转录区、输入历史、状态栏、确认弹窗、Ctrl+C 中断、`/` 命令补全（↑↓ 选择 / Tab 遍历 / Esc 收起） | omni/tui/（可选依赖 textual） | 已实现 | P1 | 与 CLI 共用同一内核；无 textual 时提示安装 |
 | T-01 | 功能 | 工具调用循环：多步、最大步数、错误回喂 | omni/loop.py | 已实现 | P0 | 最多 8 步，可用 --max-steps 调；每步写 trace |
 | T-02 | 功能 | 工具注册表与 JSON Schema 生成 | omni/registry.py | 已实现 | P0 | 装饰器注册，加工具不改内核 |
-| T-03 | 功能 | read_file / list_dir / run_command 三个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层 |
+| T-03 | 功能 | read_file / list_dir / run_command / search_cases 四个工具 | omni/tools/ | 已实现 | P0 | 只读优先；写与执行走权限层；search_cases 用 BM25，`rank()` 是换向量召回的唯一切换点 |
 | T-04 | 安全 | 工作区锁定：路径解析后必须落在 workspace 内 | omni/platform.py · Workspace.resolve() | 已实现 | P0 | 只覆盖路径型工具（read_file / list_dir）；越界作为工具错误回喂；shell 见 T-08 |
 | T-05 | 安全 | 权限等级 + 策略文件 + 二次确认 | omni/executor.py；omni/config.py · [policy] | 已实现 | P0 | read 放行；write/exec 逐次确认；network 默认 deny |
 | T-06 | 记录 | 工具调用写入 trace | omni/executor.py · _log() | 已实现 | P1 | 记录 action、参数与结果摘要 |

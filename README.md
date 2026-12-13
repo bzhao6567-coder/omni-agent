@@ -81,7 +81,7 @@ network = "deny"
 
 ```
 omni/            内核：配置、协议客户端、工具注册表、执行闸门、循环、渲染、日志
-omni/tools/      内置工具：读文件、列目录、执行命令
+omni/tools/      内置工具：读文件、列目录、执行命令、用例检索
 omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）

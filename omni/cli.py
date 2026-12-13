@@ -59,6 +59,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     tools_cmd = sub.add_parser("tools", help="列出可用工具")
     tools_cmd.add_argument("--json", action="store_true", help="输出 OpenAI tools 数组")
+    tools_cmd.add_argument(
+        "--out", metavar="PATH", help="把 JSON 直接写入文件（UTF-8），避开管道编码问题"
+    )
 
     sub.add_parser("models", help="列出服务端可用模型")
     sub.add_parser("config", help="打印当前生效配置")
@@ -303,11 +306,17 @@ def cmd_config(cfg: Config) -> int:
     return 0
 
 
-def cmd_tools(as_json: bool) -> int:
+def cmd_tools(as_json: bool, out: str | None = None) -> int:
     from . import tools  # noqa: F401 - 导入即注册内置工具
 
-    if as_json:
-        print(json.dumps(REGISTRY.schemas(), ensure_ascii=False, indent=2))
+    if as_json or out:
+        text = json.dumps(REGISTRY.schemas(), ensure_ascii=False, indent=2)
+        if out:
+            # 由 Python 自己落盘：不经过 shell 管道，中文不会被控制台代码页损坏
+            Path(out).write_text(text + "\n", encoding="utf-8", newline="\n")
+            print(f"[已写入 {out}，UTF-8，{len(text)} 字符]")
+            return 0
+        print(text)
         return 0
     lines = REGISTRY.describe()
     print("\n".join(lines) if lines else "(没有可用工具)")
@@ -330,7 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "config":
         return cmd_config(cfg)
     if args.cmd == "tools":
-        return cmd_tools(args.json)
+        return cmd_tools(args.json, args.out)
 
     trace = Trace(enabled=cfg.trace)
     if args.cmd == "tui":
