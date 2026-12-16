@@ -2,6 +2,14 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-16 · 便携启动脚本；取消砍线，计划改为核心线 + 扩展线
+
+- 仓库根目录新增 8 个启动脚本：`omni` / `omni-tui` / `omni-chat` / `omni-setup` 各一份 `.bat` 与 `.ps1`。自动选 `.venv\Scripts\python.exe`，没有则回退 `py -3` / `python`；设 `PYTHONUTF8=1` 并把仓库根目录放进 `PYTHONPATH`，可从任意目录调用；`.bat` 双击运行时结束后暂停（`OMNI_NO_PAUSE=1` 可关）
+- `.gitattributes` 追加 `*.bat` / `*.cmd` / `*.ps1` 固定 CRLF
+- REQUIREMENTS：取消 M4 / M5 冻结；新增 E-02（压测基准 → `docs/BENCH.md`，原砍线项「压测细节」）与 C-03（代码库检索 RAG，原砍线项「RAG」）；约定写明 P0 核心线 / P1–P3 扩展线，不再砍线；共 56 条
+- SPRINT.md 重写：删掉砍线节，拆成核心线（P0，阶段一至三）与扩展线（P1 → P2 → P3，共 30 项）；原砍线 6 项全部归位并标注
+- README 增加「启动脚本」小节；契约变更：无
+
 ## 2026-12-16 · 按岗位 JD 补齐需求；排期改为顺序制
 
 - 按新石器慧通「AI Agent 开发实习生」JD 对表，REQUIREMENTS 新增 M2.5「基础设施与评测」14 条：O-01/O-02（指标与链路）、E-01（评测）、R-01/R-02（并发 / 检查点）、SK-01（Skill）、MCP-01/MCP-02、MA-01（最小多 Agent）、T-09/T-10（HTTP 工具层与 GitLab/Jira 适配）、SVC-01（omni serve）、CI-01（CI/Docker）、LANG-01（Go 样例）

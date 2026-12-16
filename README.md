@@ -28,6 +28,25 @@ python -m venv .venv
 
 TUI 里 `Enter` 发送、`↑/↓` 翻历史、`Ctrl+C` 中断生成（空闲时退出；**有选中文字时先复制**）、`Ctrl+L` 清屏、`Ctrl+R` 切思考显示；输入 `/` 会在输入框上方弹出命令列表，`↑/↓` 选择、`Tab` 补全并继续遍历、`Esc` 收起；`/help` 看全部斜杠命令。工具要确认时会弹窗，`y` 放行、`n` 拒绝。
 
+### 启动脚本（免激活虚拟环境）
+
+仓库根目录带一套便携脚本，自动选用 `.venv` 里的 Python（没有就回退到 `py -3` / `python`），并设好 UTF-8：
+
+| 脚本（.bat / .ps1 各一份） | 作用 |
+| --- | --- |
+| `omni.bat` / `omni.ps1` | 通用入口，参数原样传给 `python -m omni` |
+| `omni-tui.bat` / `omni-tui.ps1` | 全屏 TUI（等同 `omni tui`） |
+| `omni-chat.bat` / `omni-chat.ps1` | 交互会话（等同 `omni chat`） |
+| `omni-setup.bat` / `omni-setup.ps1` | 首次使用或换机器：建 `.venv` 并 `pip install -e ".[tui]"` |
+
+```powershell
+.\omni config
+.\omni.bat --workspace D:\code\demo run "列出目录"
+.\omni-tui.ps1
+```
+
+`.bat` 双击运行时窗口会停下来等按键；在终端里调用不会。脚本都可以从任意目录调用，`PYTHONPATH` 会指向仓库根目录。
+
 文件工具（`read_file` / `list_dir`）锁定在 `--workspace` 内，路径越界直接当工具错误回喂：
 
 ```bash
@@ -86,6 +105,7 @@ omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）
 docs/            需求、模块台账、开发日志、双端对齐表、面试材料（INTERVIEW.md）
+omni*.bat/.ps1   便携启动脚本（通用 / TUI / chat / setup）
 ```
 
 ## 路线图
