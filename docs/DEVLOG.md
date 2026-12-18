@@ -2,6 +2,13 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-18 · 弃用 INTERVIEW.md，新增项目说明 ARCHITECTURE.md
+
+- 按用户决定删除 `docs/INTERVIEW.md`（面试材料弃用）；README 的 docs 目录说明同步更新
+- 新增 `docs/ARCHITECTURE.md`：分层结构、一次调用的完整数据流、全量文件清单（含行数）、逐文件职责、12 条核心算法与设计思想（SSE 解析与 chunk 归一化、tool_calls 增量合并、等量抖动重试 + Retry-After + 总预算、注册表与契约、工作区锁定、权限闸门与错误回喂、Agent 单循环、渲染状态机、BM25、TUI 线程模型与节流、补全状态机、配置优先级与编码处理、无头测试）
+- 实测本机 8081 llama-server 可用：`omni models` 返回 `Qwen4-35B-A3B-Q4_K_M`；`omni --no-tools run` 冒烟 1.83s / 52 tok，思考过程正常显示
+- 契约变更：无
+
 ## 2026-12-16 · 便携启动脚本；取消砍线，计划改为核心线 + 扩展线
 
 - 仓库根目录新增 8 个启动脚本：`omni` / `omni-tui` / `omni-chat` / `omni-setup` 各一份 `.bat` 与 `.ps1`。自动选 `.venv\Scripts\python.exe`，没有则回退 `py -3` / `python`；设 `PYTHONUTF8=1` 并把仓库根目录放进 `PYTHONPATH`，可从任意目录调用；`.bat` 双击运行时结束后暂停（`OMNI_NO_PAUSE=1` 可关）

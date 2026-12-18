@@ -104,7 +104,7 @@ omni/tools/      内置工具：读文件、列目录、执行命令、用例检
 omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）
-docs/            需求、模块台账、开发日志、双端对齐表、面试材料（INTERVIEW.md）
+docs/            需求、路线图、项目说明（ARCHITECTURE.md）、模块台账、开发日志、双端对齐表
 omni*.bat/.ps1   便携启动脚本（通用 / TUI / chat / setup）
 ```
 
