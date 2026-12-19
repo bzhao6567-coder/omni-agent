@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmniAgent 项目手册</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  :root {
+    --bg: #f6f5f1; --panel: #ffffff; --ink: #191d23; --ink-2: #3d4652; --muted: #697386;
+    --line: #e4e1d8; --line-2: #f1efe9;
+    --accent: #0e7490; --accent-ink: #0b5a6b; --accent-soft: #e4f3f6;
+    --amber: #a16207; --amber-soft: #fbf0d9;
+    --red: #b42318; --red-soft: #fdeae7;
+    --blue: #1d4ed8; --blue-soft: #e7eeff;
+    --green: #15803d; --green-soft: #e6f5ea;
+    --purple: #6d28d9; --purple-soft: #f0eaff;
+    --gray: #5b6778; --gray-soft: #edf0f4;
+    --code-bg: #101826; --code-ink: #dce6f2;
+    --sidebar-w: 292px;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 28px rgba(15, 23, 42, .045);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, "Times New Roman", serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117; --panel: #151b24; --ink: #e8ecf2; --ink-2: #c4ccd8; --muted: #8b96a8;
+    --line: #242c38; --line-2: #1b222c;
+    --accent: #2dd4bf; --accent-ink: #5eead4; --accent-soft: #0e2c2b;
+    --amber: #fbbf24; --amber-soft: #33260d;
+    --red: #f87171; --red-soft: #3a1818;
+    --blue: #93c5fd; --blue-soft: #16253f;
+    --green: #86efac; --green-soft: #11301d;
+    --purple: #c4b5fd; --purple-soft: #261c46;
+    --gray: #a3b0c2; --gray-soft: #1c2430;
+    --code-bg: #090d14; --code-ink: #dce6f2;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px rgba(0, 0, 0, .28);
+  }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--font); font-size: 15.5px; line-height: 1.72;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  a { color: var(--accent-ink); }
+  code {
+    font-family: var(--mono); font-size: .87em; background: var(--line-2);
+    padding: 1px 5px; border-radius: 5px; color: var(--ink-2);
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); padding: 15px 18px;
+    border-radius: 12px; overflow-x: auto; font-family: var(--mono);
+    font-size: 13px; line-height: 1.65; margin: 12px 0;
+  }
+  pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+  /* layout */
+  .progress { position: fixed; top: 0; left: 0; height: 3px; width: 0;
+    background: linear-gradient(90deg, var(--accent), #38bdf8); z-index: 300; }
+  .layout { display: flex; align-items: flex-start; }
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; width: var(--sidebar-w); flex: 0 0 var(--sidebar-w);
+    background: var(--panel); border-right: 1px solid var(--line);
+    padding: 20px 14px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    z-index: 120;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 12px; border-bottom: 1px solid var(--line-2); }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px; flex: 0 0 34px;
+    background: linear-gradient(135deg, #0e7490, #134e4a);
+    color: #fff; display: grid; place-items: center;
+    font-family: var(--serif); font-size: 18px; font-weight: 700;
+  }
+  .brand-text strong { display: block; font-size: 15px; letter-spacing: .2px; }
+  .brand-text span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .toc { flex: 1; display: flex; flex-direction: column; gap: 1px; font-size: 13.5px; }
+  .toc-label {
+    margin: 13px 8px 4px; font-size: 10.5px; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700;
+  }
+  .toc a {
+    display: block; padding: 4px 9px; border-radius: 8px; color: var(--ink-2);
+    text-decoration: none; line-height: 1.45; border-left: 2px solid transparent;
+  }
+  .toc a.sub { padding-left: 20px; font-size: 12.3px; color: var(--muted); padding-top: 3px; padding-bottom: 3px; }
+  .toc a:hover { background: var(--line-2); color: var(--ink); }
+  .toc a.active { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; border-left-color: var(--accent); }
+  .sidebar-foot { border-top: 1px solid var(--line-2); padding-top: 10px; }
+  .ghost-btn {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink-2);
+    font: inherit; font-size: 12.5px; padding: 7px 10px; border-radius: 9px; cursor: pointer;
+  }
+  .ghost-btn:hover { background: var(--line-2); }
+
+  .mobile-bar {
+    display: none; position: sticky; top: 0; z-index: 110;
+    align-items: center; justify-content: space-between; gap: 10px;
+    background: var(--panel); border-bottom: 1px solid var(--line); padding: 9px 14px;
+  }
+  .mobile-bar .m-title { font-weight: 700; font-size: 14px; }
+  .mobile-bar button {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  }
+  .content { flex: 1; min-width: 0; max-width: 1020px; margin: 0 auto; padding: 42px clamp(18px, 4.5vw, 56px) 96px; }
+
+  /* hero */
+  .hero { padding: 6px 0 4px; }
+  .eyebrow { font-size: 11.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  h1 { font-family: var(--serif); font-size: clamp(36px, 5.4vw, 54px); line-height: 1.06; margin: 10px 0 14px; letter-spacing: -.01em; }
+  .lead { font-size: 18px; color: var(--ink-2); max-width: 730px; margin: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .pill { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 3px 11px; border-radius: 999px; font-size: 12px; }
+  .pill.accent { color: var(--accent-ink); background: var(--accent-soft); border-color: transparent; font-weight: 600; }
+
+  /* sections */
+  section { margin-top: 62px; scroll-margin-top: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 20px; }
+  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: .06em; }
+  h2 { font-size: 27px; margin: 0; letter-spacing: -.01em; line-height: 1.25; }
+  h3 { font-size: 18px; margin: 30px 0 10px; scroll-margin-top: 20px; letter-spacing: -.005em; }
+  h4 { font-size: 14.5px; margin: 18px 0 8px; }
+  p { margin: 10px 0; }
+  .section-lead { color: var(--ink-2); max-width: 780px; margin-top: 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12.8px; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 17px 19px; box-shadow: var(--shadow); }
+  .grid { display: grid; gap: 13px; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 16px; box-shadow: var(--shadow); }
+  .stat .num { font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .stat .lbl { font-size: 12.3px; color: var(--muted); margin-top: 3px; }
+
+  /* layers diagram */
+  .stack { margin: 16px 0 8px; }
+  .layer { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; box-shadow: var(--shadow); }
+  .layer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 9px; }
+  .layer-body { display: flex; flex-wrap: wrap; gap: 8px; }
+  .node { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 1px; min-width: 146px; flex: 1 1 146px; }
+  .node b { font-family: var(--mono); font-weight: 600; font-size: 12.4px; }
+  .node span { font-size: 11.4px; color: var(--muted); line-height: 1.45; }
+  .node.hl { background: var(--accent-soft); border-color: transparent; }
+  .node.hl b { color: var(--accent-ink); }
+  .arrow { text-align: center; color: var(--muted); font-size: 11.8px; padding: 5px 0; font-family: var(--mono); }
+
+  /* steps */
+  .steps { list-style: none; margin: 14px 0 4px; padding: 0; counter-reset: step; }
+  .steps li { position: relative; padding: 0 0 14px 42px; color: var(--ink-2); }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent-ink); font-family: var(--mono);
+    font-size: 12px; font-weight: 700; display: grid; place-items: center;
+  }
+  .steps li::after { content: ""; position: absolute; left: 12.5px; top: 28px; bottom: 1px; width: 1px; background: var(--line); }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li:last-child::after { display: none; }
+  .steps b { color: var(--ink); }
+
+  /* tree */
+  pre.tree {
+    background: var(--panel); color: var(--ink-2); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow); font-size: 12.6px; line-height: 1.7;
+  }
+  .t-dir { color: var(--accent-ink); font-weight: 600; }
+  .t-c { color: var(--muted); }
+  .t-hl { color: var(--amber); font-weight: 600; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.4px; }
+  th, td { padding: 9px 13px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-2); }
+  thead th { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--panel); }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-family: var(--mono); font-size: 12.3px; color: var(--muted); }
+  td.c-file { white-space: nowrap; }
+
+  /* details */
+  details { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 12px 0; box-shadow: var(--shadow); overflow: hidden; }
+  details > summary { cursor: pointer; padding: 11px 16px; font-weight: 600; font-size: 14px; list-style: none; display: flex; align-items: center; gap: 8px; user-select: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; color: var(--muted); font-size: 12px; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details > .dbody { padding: 2px 16px 14px; }
+  details > .dbody > :first-child { margin-top: 4px; }
+  details.table-details > .dbody { padding: 0 0 2px; }
+  details.table-details > .dbody .table-wrap { border: none; border-top: 1px solid var(--line-2); border-radius: 0; box-shadow: none; }
+
+  /* algorithms */
+  .algo { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 17px 20px; margin: 13px 0; box-shadow: var(--shadow); scroll-margin-top: 20px; }
+  .algo-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .algo-idx { font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); padding: 2px 7px; border-radius: 6px; }
+  .algo h3 { margin: 0; font-size: 16.5px; flex: 1; min-width: 220px; }
+  .algo-file { font-family: var(--mono); font-size: 11.3px; color: var(--muted); border: 1px solid var(--line); padding: 2px 8px; border-radius: 999px; }
+  .algo ul { margin: 4px 0 0; padding-left: 19px; }
+  .algo li { margin: 4px 0; color: var(--ink-2); font-size: 14.2px; }
+  .formula { font-family: var(--mono); font-size: 12.8px; background: var(--accent-soft); color: var(--accent-ink); padding: 9px 13px; border-radius: 10px; margin: 9px 0; overflow-x: auto; line-height: 1.7; }
+
+  /* badges */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.4px; font-weight: 600; white-space: nowrap; }
+  .st-impl { background: var(--green-soft); color: var(--green); }
+  .st-plan { background: var(--blue-soft); color: var(--blue); }
+  .st-part { background: var(--amber-soft); color: var(--amber); }
+  .st-todo { background: var(--gray-soft); color: var(--gray); }
+  .st-dec { background: var(--purple-soft); color: var(--purple); }
+  .st-unv { background: var(--red-soft); color: var(--red); }
+  .prio { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+  .p0 { background: var(--red-soft); color: var(--red); }
+  .p1 { background: var(--amber-soft); color: var(--amber); }
+  .p2 { background: var(--blue-soft); color: var(--blue); }
+  .p3 { background: var(--gray-soft); color: var(--gray); }
+  .tag-orig { display: inline-block; font-size: 10.5px; font-weight: 600; color: var(--amber); background: var(--amber-soft); padding: 0 6px; border-radius: 5px; margin-left: 4px; white-space: nowrap; }
+
+  /* requirements explorer */
+  .req-controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 14px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .chips .lbl { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font: inherit; font-size: 12.3px; padding: 3px 10px; border-radius: 999px; cursor: pointer; line-height: 1.6; }
+  .chip:hover { background: var(--line-2); }
+  .chip.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .search-input { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 9px; min-width: 210px; flex: 1 1 200px; max-width: 300px; }
+  .search-input::placeholder { color: var(--muted); }
+  .req-count { font-size: 12.3px; color: var(--muted); margin: 4px 2px 8px; font-family: var(--mono); }
+  .req-wrap { max-height: 620px; overflow: auto; }
+  .req-wrap table { font-size: 13.2px; }
+  .req-wrap thead th { position: sticky; top: 0; z-index: 2; }
+  tr.group-row th { position: sticky; top: 32px; z-index: 1; background: var(--bg); color: var(--ink); font-size: 12px; letter-spacing: .02em; padding: 7px 13px; border-bottom: 1px solid var(--line); text-transform: none; }
+  tr.req-row:hover td { background: var(--line-2); }
+  td.c-id { white-space: nowrap; }
+  td.c-id .code { font-family: var(--mono); font-size: 12.3px; font-weight: 600; color: var(--ink); background: var(--line-2); padding: 1px 6px; border-radius: 5px; }
+  td.c-id .c-type { display: block; font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+  .req-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 3px; font-size: 11.8px; color: var(--muted); line-height: 1.55; }
+  .req-meta .loc { font-family: var(--mono); font-size: 11.2px; }
+  tr[hidden] { display: none; }
+
+  /* milestones */
+  .ms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .ms { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 13px 15px; box-shadow: var(--shadow); }
+  .ms-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ms-code { font-family: var(--mono); font-weight: 700; font-size: 12.5px; color: var(--accent-ink); }
+  .ms-title { font-weight: 600; font-size: 14px; }
+  .ms p { margin: 3px 0 0; font-size: 12.8px; color: var(--muted); }
+  .ms.current { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), var(--panel) 70%); }
+
+  /* roadmap */
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px 17px; box-shadow: var(--shadow); }
+  .stage-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .stage-head h4 { margin: 0; font-size: 14.5px; }
+  .stage-flow { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .task-list { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .task { display: flex; gap: 9px; align-items: flex-start; font-size: 13.6px; color: var(--ink-2); }
+  .task .tcode { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 5px; flex: 0 0 auto; margin-top: 2px; }
+  .task .tnum { font-family: var(--mono); font-size: 11px; color: var(--muted); flex: 0 0 auto; width: 18px; text-align: right; margin-top: 3px; }
+  .prio-col { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 15px; box-shadow: var(--shadow); }
+  .prio-col-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .prio-col-head h4 { margin: 0; font-size: 14.5px; }
+  .prio-col .task { font-size: 13px; }
+  .note-box { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; margin: 12px 0; font-size: 13.5px; color: var(--ink-2); }
+  .note-box strong { color: var(--ink); }
+
+  /* engineering */
+  .level { font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; }
+  .lv-pure { background: var(--green-soft); color: var(--green); }
+  .lv-thin { background: var(--blue-soft); color: var(--blue); }
+  .lv-native { background: var(--red-soft); color: var(--red); }
+  .checklist { list-style: none; padding: 0; margin: 8px 0; }
+  .checklist li { padding: 3px 0 3px 24px; position: relative; color: var(--ink-2); font-size: 13.6px; }
+  .checklist li::before { content: "☐"; position: absolute; left: 2px; color: var(--muted); }
+  .checklist li.done::before { content: "☑"; color: var(--green); }
+  .bullets { margin: 8px 0; padding-left: 20px; }
+  .bullets li { margin: 4px 0; color: var(--ink-2); }
+
+  /* devlog */
+  .log-entry { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 9px 0; box-shadow: var(--shadow); }
+  .log-entry > summary { padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .log-date { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--accent-ink); background: var(--accent-soft); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .log-title { font-weight: 600; font-size: 14px; flex: 1; min-width: 180px; }
+  .log-entry ul { margin: 0; padding: 2px 18px 14px 34px; }
+  .log-entry li { margin: 4px 0; font-size: 13.3px; color: var(--ink-2); }
+
+  /* misc */
+  #topBtn { position: fixed; right: 22px; bottom: 22px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; box-shadow: var(--shadow); display: none; z-index: 90; font-size: 16px; }
+  #topBtn.show { display: block; }
+  .doc-foot { margin-top: 70px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+  .doc-foot p { margin: 4px 0; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--panel); padding: 6px 10px; border-radius: 8px; z-index: 400; }
+  .skip:focus { left: 8px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  @media (max-width: 980px) {
+    .mobile-bar { display: flex; }
+    .sidebar { position: fixed; left: 0; top: 0; height: 100vh; transform: translateX(-102%); transition: transform .2s ease; box-shadow: var(--shadow); }
+    .sidebar.open { transform: none; }
+    .content { padding-top: 26px; }
+    .stats, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: 1fr; }
+    .ms-grid { grid-template-columns: 1fr; }
+    .progress { z-index: 200; }
+  }
+  @media (max-width: 640px) {
+    .g2 { grid-template-columns: 1fr; }
+    h2 { font-size: 23px; }
+    .algo { padding: 14px 15px; }
+    .algo h3 { min-width: 0; font-size: 15.5px; }
+  }
+  @media print {
+    .sidebar, .mobile-bar, #topBtn, .progress { display: none !important; }
+    .content { max-width: none; padding: 0; }
+    body { background: #fff; font-size: 11pt; }
+    details { break-inside: avoid; }
+    details:not([open]) > .dbody { display: block; }
+    .req-wrap { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="progress" id="progress"></div>
+
+<header class="mobile-bar">
+  <button id="menuBtn" aria-label="打开目录">☰ 目录</button>
+  <span class="m-title">OmniAgent 手册</span>
+  <button id="themeBtnMobile" aria-label="切换主题">◐</button>
+</header>
+
+<div class="layout">
+  <!-- ============ 侧边目录 ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="文档目录">
+    <div class="brand">
+      <div class="brand-mark">O</div>
+      <div class="brand-text"><strong>OmniAgent</strong><span>项目手册 · v0.5.0</span></div>
+    </div>
+    <nav class="toc" id="toc">
+      <div class="toc-label">起步</div>
+      <a href="#overview">01 · 概览</a>
+      <a class="sub" href="#quickstart">快速开始</a>
+      <a class="sub" href="#status">当前状态</a>
+
+      <div class="toc-label">框架</div>
+      <a href="#architecture">02 · 分层架构</a>
+      <a class="sub" href="#layers">三层结构</a>
+      <a class="sub" href="#flow">一次调用的数据流</a>
+      <a class="sub" href="#principles">设计原则</a>
+      <a href="#map">03 · 目录地图</a>
+      <a href="#files">04 · 文件职责</a>
+
+      <div class="toc-label">实现</div>
+      <a href="#algorithms">05 · 核心算法</a>
+      <a class="sub" href="#algo-1">01 SSE 流式解析与归一化</a>
+      <a class="sub" href="#algo-2">02 tool_calls 增量合并</a>
+      <a class="sub" href="#algo-3">03 重试：抖动 + Retry-After + 预算</a>
+      <a class="sub" href="#algo-4">04 注册表与契约驱动</a>
+      <a class="sub" href="#algo-5">05 工作区锁定</a>
+      <a class="sub" href="#algo-6">06 权限闸门与错误回喂</a>
+      <a class="sub" href="#algo-7">07 Agent 单循环</a>
+      <a class="sub" href="#algo-8">08 CLI 渲染状态机</a>
+      <a class="sub" href="#algo-9">09 BM25 用例检索</a>
+      <a class="sub" href="#algo-10">10 TUI 线程模型与节流</a>
+      <a class="sub" href="#algo-11">11 配置优先级与编码</a>
+      <a class="sub" href="#algo-12">12 无头测试思想</a>
+
+      <div class="toc-label">计划</div>
+      <a href="#requirements">06 · 需求全景</a>
+      <a class="sub" href="#milestones">里程碑</a>
+      <a class="sub" href="#req-explorer">需求条目（可筛选）</a>
+      <a href="#roadmap">07 · 路线图</a>
+      <a class="sub" href="#core-line">核心线 P0</a>
+      <a class="sub" href="#extension">扩展线 P1–P3</a>
+      <a class="sub" href="#jd">岗位对照</a>
+
+      <div class="toc-label">工程</div>
+      <a href="#engineering">08 · 工程约束与双端</a>
+      <a class="sub" href="#modules">模块耦合台账</a>
+      <a class="sub" href="#parity">双端对齐</a>
+      <a href="#devlog">09 · 变更轨迹</a>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="ghost-btn" id="themeBtn" type="button">◐ 切换明暗主题</button>
+    </div>
+  </aside>
+
+  <!-- ============ 正文 ============ -->
+  <main class="content" id="main">
+
+    <!-- ===== 01 概览 ===== -->
+    <section id="overview">
+      <div class="hero">
+        <div class="eyebrow">Project Handbook · 2026-12</div>
+        <h1>OmniAgent 项目手册</h1>
+        <p class="lead">接入任意 <strong>OpenAI 兼容接口</strong> 的本地 Agent 运行时。模型只负责决策，真正干活的是被它调用的工具。内核零第三方依赖，界面层可插拔。</p>
+        <div class="meta">
+          <span class="pill accent">v0.5.0</span>
+          <span class="pill">Python 3.11+</span>
+          <span class="pill">MIT</span>
+          <span class="pill">Windows x64 · 契约预留 Android arm64</span>
+          <span class="pill">docs/md → docs/html</span>
+        </div>
+      </div>
+
+      <div class="note-box">
+        <strong>阅读路线：</strong>先看 <a href="#architecture">分层架构</a> 建立框架，再顺着 <a href="#map">目录地图</a> 与 <a href="#files">文件职责</a> 落位，最后读 <a href="#algorithms">核心算法</a> 与 <a href="#requirements">需求 / 路线图</a>。左栏目录可随时点击跳转。
+      </div>
+
+      <h3 id="quickstart">快速开始</h3>
+      <p>仓库根目录带 4 组便携启动脚本（<code>.bat</code> 与 <code>.ps1</code> 各一份），自动使用 <code>.venv</code> 的 Python（没有则回退 <code>py -3</code> / <code>python</code>），无需手动激活环境：</p>
+      <div class="grid g4">
+        <div class="card"><strong>omni</strong><p class="small muted" style="margin:4px 0 0">通用入口，参数原样传给 <code>python -m omni</code></p></div>
+        <div class="card"><strong>omni-tui</strong><p class="small muted" style="margin:4px 0 0">全屏 TUI（需要可选依赖 textual）</p></div>
+        <div class="card"><strong>omni-chat</strong><p class="small muted" style="margin:4px 0 0">交互会话 REPL</p></div>
+        <div class="card"><strong>omni-setup</strong><p class="small muted" style="margin:4px 0 0">建 <code>.venv</code> 并 <code>pip install -e ".[tui]"</code></p></div>
+      </div>
+      <pre><code>.\omni config                       # 查看生效配置
+.\omni models                       # 列出服务端模型（默认连 127.0.0.1:8081/v1）
+.\omni run "列出目录，找出最大的三个文件"
+.\omni-tui.ps1                      # 进入全屏 TUI</code></pre>
+      <p class="small muted">默认策略：<code>read=allow · write=ask · exec=ask · network=deny</code>。模型思考过程默认显示，<code>--no-reasoning</code> 或 <code>/reasoning</code> 可关。文件工具锁定在 <code>--workspace</code> 内；<code>run_command</code> 不是沙箱，<code>exec</code> 确认是唯一闸门。</p>
+
+      <h3 id="status">当前状态</h3>
+      <div class="stats">
+        <div class="stat"><div class="num">56</div><div class="lbl">需求条目（已实现 22 · 计划 26）</div></div>
+        <div class="stat"><div class="num">27</div><div class="lbl">单元测试全绿（不调真实模型）</div></div>
+        <div class="stat"><div class="num">4</div><div class="lbl">内置工具 · 权限四级</div></div>
+        <div class="stat"><div class="num">0</div><div class="lbl">内核第三方依赖（TUI 除外）</div></div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h4 style="margin-top:0">已完成</h4>
+          <ul class="bullets">
+            <li><strong>M0 聊天 CLI</strong>：SSE 流式、思考双字段、等量抖动重试、JSONL 留痕</li>
+            <li><strong>M1 工具循环与权限</strong>：4 个工具、工作区锁定、allow / ask / deny、错误回喂</li>
+            <li><strong>全屏 TUI</strong>：<code>/</code> 命令补全、Ctrl+C 选区先复制、确认弹窗、状态栏</li>
+            <li><strong>便携启动脚本</strong>与工具契约 <code>contract/tool.schema.json</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0">下一步 · 核心线（P0）</h4>
+          <p class="small" style="margin:4px 0"><code>O-02</code> trace 加 <code>trace_id</code> / <code>step</code> / 工具 <code>duration_ms</code> → <code>O-01</code> <code>omni stats</code> → <code>E-01</code> 评测集与 <code>omni eval</code> → <code>P-03</code> 上下文截断 → <code>R-01</code> 并发工具执行 → <code>T-09</code> <code>http_request</code>。</p>
+          <p class="small muted" style="margin:4px 0">扩展线按 P1 → P2 → P3 记录在案，不再砍线。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 02 架构 ===== -->
+    <section id="architecture">
+      <div class="sec-head"><span class="sec-num">02</span><h2>分层架构</h2></div>
+      <p class="section-lead">内核只做一件事：把「模型决策」与「工具执行」串成一个可中断、可确认、可留痕的循环。界面层与内核通过 <code>Sink</code> 协议与回调解耦——同一套循环既服务 CLI，也服务 TUI。</p>
+
+      <h3 id="layers">三层结构</h3>
+      <div class="stack">
+        <div class="layer">
+          <div class="layer-head"><span>界面层 · Presentation</span><span>只做输入输出</span></div>
+          <div class="layer-body">
+            <div class="node"><b>omni/cli.py</b><span>chat · run · tools · models · config</span></div>
+            <div class="node"><b>omni/tui/</b><span>ChatApp · ConfirmScreen（textual）</span></div>
+          </div>
+        </div>
+        <div class="arrow">↓ 调 run_turn()，输出走 Sink 协议（reasoning / content / end / note）</div>
+        <div class="layer">
+          <div class="layer-head"><span>循环层 · Core</span><span>零第三方依赖</span></div>
+          <div class="layer-body">
+            <div class="node hl"><b>omni/loop.py</b><span>模型 → 工具 → 模型</span></div>
+            <div class="node"><b>omni/llm.py</b><span>SSE · 重试 · 模型探测</span></div>
+            <div class="node"><b>omni/registry.py</b><span>工具注册表 + Schema</span></div>
+            <div class="node"><b>omni/executor.py</b><span>权限闸门 allow/ask/deny</span></div>
+            <div class="node"><b>omni/platform.py</b><span>工作区锁定 · 编码 · shell</span></div>
+            <div class="node"><b>omni/tools/</b><span>4 个内置工具</span></div>
+            <div class="node"><b>omni/trace.py</b><span>JSONL 调用留痕</span></div>
+            <div class="node"><b>omni/render.py</b><span>ANSI 渲染状态机</span></div>
+          </div>
+        </div>
+        <div class="arrow">↓ 读取配置</div>
+        <div class="layer">
+          <div class="layer-head"><span>基础层 · Config</span><span>默认值 &lt; TOML &lt; 环境变量 &lt; CLI 参数</span></div>
+          <div class="layer-body">
+            <div class="node hl" style="flex-basis:100%"><b>omni/config.py</b><span>Config dataclass · load() · api_root() 归一化 /v1 · policy 默认表</span></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 id="flow">一次调用的数据流</h3>
+      <ol class="steps">
+        <li><b>入口</b>　<code>cli.main()</code> 把 stdout / stderr 设为 UTF-8，<code>parse_args</code> 解析参数，叠配置（默认值 → <code>~/.omni/config.toml</code> → <code>OMNI_*</code> → CLI）。</li>
+        <li><b>装配</b>　<code>build_runtime()</code> 导入 <code>omni.tools</code>（导入即注册 4 个工具），构造 <code>Workspace</code> 与 <code>Executor</code>，挂上 trace 和确认回调。</li>
+        <li><b>发问</b>　<code>cmd_run()</code> 组装 <code>history</code>（可选 system + user），调用 <code>loop.run_turn()</code>。</li>
+        <li><b>流式请求</b>　<code>LLMClient.chat_stream()</code> 把 SSE 增量归一成 <code>Chunk</code>，累积 content / reasoning / tool_calls，写一条 <code>reply</code> trace。</li>
+        <li><b>过闸门</b>　若有 <code>tool_calls</code>：参数 JSON 解析 → <code>Executor.run()</code> 按策略 allow / ask / deny → 执行工具。</li>
+        <li><b>回喂</b>　工具结果以 <code>{"role":"tool","tool_call_id":…,"content":…}</code> 追加回 <code>history</code>，进入下一个 step；最多 <code>max_steps = 8</code> 步。</li>
+        <li><b>收尾</b>　没有工具调用时把 assistant 正文追加回 <code>history</code> 并返回；trace 落在 <code>~/.omni/traces/&lt;时间&gt;-&lt;6位hex&gt;.jsonl</code>。</li>
+      </ol>
+
+      <h3 id="principles">设计原则</h3>
+      <div class="grid g2">
+        <div class="card"><h4 style="margin-top:0">只接 API，端上不推理</h4><p class="small muted" style="margin:0">不打包模型、不内置 embedding 或 tokenizer，推理一律走 OpenAI 兼容接口，切换只改配置。</p></div>
+        <div class="card"><h4 style="margin-top:0">协议优先，双端原生</h4><p class="small muted" style="margin:0">共享消息模型、工具清单、契约与黄金用例，不共享 UI——为 Android 迁移留出清晰边界。</p></div>
+        <div class="card"><h4 style="margin-top:0">单端先行，迁移留痕</h4><p class="small muted" style="margin:0">先在 Windows 写完整；每个模块在 <code>MODULES.md</code> 标注 <code>pure / thin / native</code> 耦合等级。</p></div>
+        <div class="card"><h4 style="margin-top:0">零依赖起步</h4><p class="small muted" style="margin:0">内核只用标准库，避免多 Python 环境下的安装摩擦；界面层（TUI）允许可选依赖 <code>textual</code>。</p></div>
+      </div>
+    </section>
+
+    <!-- ===== 03 目录地图 ===== -->
+    <section id="map">
+      <div class="sec-head"><span class="sec-num">03</span><h2>目录地图</h2></div>
+      <p class="section-lead">项目只有一条主线：<code>omni/</code> 是运行时内核（约 2100 行），<code>tests/</code> 是 27 个单测，<code>docs/md/</code> 是 Markdown 原始文档，<code>docs/html/</code> 是这份阅读版。</p>
+<pre class="tree">omni-agent/
+├─ <span class="t-dir">omni/</span>                     内核（零第三方依赖）
+│  ├─ __init__.py            版本号 0.5.0
+│  ├─ __main__.py            支持 python -m omni
+│  ├─ cli.py                 命令行入口：chat / tui / run / tools / models / config
+│  ├─ config.py              配置 dataclass 与加载、URL 归一化
+│  ├─ llm.py                 OpenAI 兼容客户端：SSE 流式、重试、模型探测
+│  ├─ loop.py                Agent 单循环：工具调用增量合并、步数上限、取消
+│  ├─ registry.py            工具注册表、@tool 装饰器、Schema 生成
+│  ├─ executor.py            权限闸门：策略判定、二次确认、异常转错误文本
+│  ├─ platform.py            工作区锁定、编码兜底、子进程执行
+│  ├─ render.py              CLI 渲染：思考 / 正文分流与 ANSI 状态机
+│  ├─ trace.py               JSONL 留痕（不记 API Key）
+│  ├─ <span class="t-dir">tools/</span>
+│  │  ├─ __init__.py         导入即注册内置工具
+│  │  ├─ files.py            read_file、list_dir
+│  │  ├─ shell.py            run_command
+│  │  └─ search.py           search_cases（BM25 用例检索）
+│  └─ <span class="t-dir">tui/</span>
+│     ├─ __init__.py         launch 导出（缺 textual 时由 cli 提示）
+│     ├─ app.py              ChatApp：转录区 + 输入框 + 补全 + 状态栏 + 线程桥
+│     └─ screens.py          ConfirmScreen：y/n 模态确认弹窗
+├─ <span class="t-dir">tests/</span>                    27 个单测（全部不调用真实模型）
+│  ├─ test_retry.py          等量抖动、Retry-After、错误分类（本地 stub HTTP 服务）
+│  ├─ test_stream.py         SSE 解析、reasoning 双字段兼容
+│  ├─ test_tools.py          工作区锁定、文件工具、权限闸门、Schema 形状
+│  ├─ test_cli.py            tools --out 的 UTF-8 / 无 U+FFFD / 纯 LF
+│  └─ test_tui.py            Textual 无头测试：挂载、流式回填、/reset、补全与 Tab 遍历
+├─ <span class="t-dir">contract/</span>
+│  └─ tool.schema.json       工具契约（omni tools --json --out 生成，双端同步点）
+├─ <span class="t-dir">docs/</span>
+│  ├─ <span class="t-dir">md/</span>                    Markdown 原始文档
+│  │  ├─ ARCHITECTURE.md     项目说明：结构、功能与算法
+│  │  ├─ REQUIREMENTS.md     需求条目（唯一来源）+ 里程碑 + 约定
+│  │  ├─ SPRINT.md           路线图：核心线（P0）+ 扩展线（P1–P3）
+│  │  ├─ MODULES.md          模块平台耦合台账（pure / thin / native）
+│  │  ├─ PARITY.md           双端对齐表与判据
+│  │  └─ DEVLOG.md           开发日志（倒序）
+│  └─ <span class="t-dir">html/</span>
+│     └─ <span class="t-hl">index.html</span>          本文件：由 md 内容整理的阅读版
+├─ omni*.bat / omni*.ps1     便携启动脚本（omni / omni-tui / omni-chat / omni-setup 各两份）
+├─ pyproject.toml            包信息；可选依赖 tui = textual&gt;=1.0；入口 omni = omni.cli:main
+└─ README.md / LICENSE / .gitattributes / .gitignore</pre>
+    </section>
+
+    <!-- ===== 04 文件职责 ===== -->
+    <section id="files">
+      <div class="sec-head"><span class="sec-num">04</span><h2>文件职责</h2></div>
+      <p class="section-lead">从入口到实现，一行行看清每个文件「管什么、关键在哪」。行数为 0.5.0 版本统计。</p>
+
+      <details class="table-details" open>
+        <summary>入口与配置 · 4 个文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>omni/__init__.py</code></td><td class="num">5</td><td>只放 <code>__version__</code>，与 pyproject 保持一致（0.5.0）</td></tr>
+            <tr><td class="c-file"><code>omni/__main__.py</code></td><td class="num">8</td><td><code>python -m omni</code> 转发到 <code>cli.main()</code></td></tr>
+            <tr><td class="c-file"><code>omni/cli.py</code></td><td class="num">362</td><td>全局参数与 6 个子命令；<code>build_runtime()</code> 装配 Workspace + Executor；<code>handle_command()</code> 处理 <code>/help /exit /reset /system /model /tools /reasoning</code>；<code>cmd_chat()</code> 出错回滚本轮 history；<code>cmd_tools()</code> 支持 <code>--json</code> / <code>--out</code> 导出契约；入口统一 UTF-8</td></tr>
+            <tr><td class="c-file"><code>omni/config.py</code></td><td class="num">120</td><td><code>Config</code> dataclass；<code>load()</code> 读 <code>~/.omni/config.toml</code> 再叠 <code>OMNI_*</code> 环境变量；<code>api_root()</code> 归一化 <code>/v1</code> 并派生 <code>chat_url</code> / <code>models_url</code>；默认策略表</td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+
+      <details class="table-details" open>
+        <summary>协议与循环 · 2 个文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>omni/llm.py</code></td><td class="num">243</td><td>OpenAI 兼容 SSE 客户端；<code>Chunk</code> 统一承载增量；<code>reasoning_text()</code> 双字段兼容；<code>retry_delay()</code> 等量抖动、<code>parse_retry_after()</code>、<code>_open()</code> 分类重试 + 30s 总预算；<code>model</code> 属性懒探测模型</td></tr>
+            <tr><td class="c-file"><code>omni/loop.py</code></td><td class="num">153</td><td><code>Sink</code> Protocol 解耦界面；<code>_merge_calls()</code> 合并流式 tool_calls；<code>run_turn()</code> 唯一 Agent 循环：写 trace、工具调用、错误回喂、步数上限、<code>cancel</code> 事件、<code>stats</code> 回传</td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+
+      <details class="table-details" open>
+        <summary>工具与安全 · 6 个文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>omni/registry.py</code></td><td class="num">96</td><td><code>Tool</code> frozen dataclass；<code>Registry</code> 校验重名与权限；<code>@tool</code> 装饰器写入 <code>GLOBAL</code>；<code>schemas()</code> 生成 OpenAI tools；<code>ToolContext</code> 只暴露 workspace + trace</td></tr>
+            <tr><td class="c-file"><code>omni/executor.py</code></td><td class="num">74</td><td>权限闸门：<code>policy.get(permission, "deny")</code> → allow / ask(<code>confirm(preview)</code>) / deny；越界、文件不存在及其他异常转成 <code>错误：…</code> 回喂；写 tool trace</td></tr>
+            <tr><td class="c-file"><code>omni/platform.py</code></td><td class="num">75</td><td><code>Workspace.resolve()</code> 路径锁定；<code>read_text()</code> 上限 200000 字节；<code>run()</code> 走 <code>subprocess.run(shell=True, cwd=root)</code>；<code>decode_output()</code> utf-8 → gbk → utf-8 replace</td></tr>
+            <tr><td class="c-file"><code>omni/tools/files.py</code></td><td class="num">88</td><td><code>read_file</code>：带行号切片读取，默认 200 行 / 最多 2000 行，超出给续读 offset；<code>list_dir</code>：目录在前排序，最多 500 项并标大小</td></tr>
+            <tr><td class="c-file"><code>omni/tools/shell.py</code></td><td class="num">48</td><td><code>run_command</code>：permission=exec；timeout 默认 30s、限制 1–120s；输出超过 8000 字符截断；返回退出码与合并输出；描述明说继承用户全部权限</td></tr>
+            <tr><td class="c-file"><code>omni/tools/search.py</code></td><td class="num">187</td><td><code>search_cases</code>：读 <code>cases/</code> 下 md / jsonl 并按 id 去重（≤500 条）；中文单字 + 双字分词；<code>BM25</code> 内存索引；<code>rank()</code> 是换向量召回的唯一切换点</td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+
+      <details class="table-details" open>
+        <summary>记录与渲染 · 2 个文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>omni/trace.py</code></td><td class="num">35</td><td><code>Trace(enabled)</code> 在 <code>~/.omni/traces/</code> 新建 <code>&lt;时间&gt;-&lt;uuid前6位&gt;.jsonl</code>；<code>record(event, **fields)</code> 追加一行 <code>{ts, event, …}</code>；不记 API Key</td></tr>
+            <tr><td class="c-file"><code>omni/render.py</code></td><td class="num">74</td><td><code>enable_ansi()</code> 用 <code>os.system("")</code> 打开 Windows 控制台 VT 模式；<code>Printer</code> 维护 <code>_thinking</code> / <code>_reasoning_open</code> 两个状态位，处理思考占位、DIM 思考段、正文 RESET；每次 write 都 flush</td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+
+      <details class="table-details" open>
+        <summary>全屏 TUI · 3 个文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>omni/tui/app.py</code></td><td class="num">539</td><td><code>COMMANDS</code> 命令表驱动补全与 /help；<code>PromptInput</code> 输入历史；<code>StreamSink</code> 50ms 节流 + <code>call_from_thread</code>；<code>ChatApp</code> 布局与 <code>@work(thread=True, exclusive=True)</code> 后台一轮；<code>_confirm</code> 用 <code>push_screen</code> + <code>threading.Event.wait(300)</code>；<code>copy_windows()</code> ctypes 写 Win32 剪贴板；<code>action_interrupt</code> 有选区先复制</td></tr>
+            <tr><td class="c-file"><code>omni/tui/screens.py</code></td><td class="num">42</td><td><code>ConfirmScreen(ModalScreen[bool])</code>：y / n / Esc 与按钮，<code>dismiss(bool)</code> 返回确认结果</td></tr>
+            <tr><td class="c-file"><code>omni/tui/__init__.py</code></td><td class="num">7</td><td>导出 <code>ChatApp</code> / <code>launch</code>；缺 textual 时由 cli 捕获 ImportError 并提示安装</td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+
+      <details class="table-details">
+        <summary>测试、契约与工程文件</summary>
+        <div class="dbody"><div class="table-wrap"><table>
+          <thead><tr><th>文件</th><th class="num">行</th><th>职责与关键点</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file"><code>tests/test_retry.py</code></td><td class="num">104</td><td>本地 <code>http.server</code> stub 验证抖动下界、Retry-After（秒与日期）、4xx 不重试、重试耗尽</td></tr>
+            <tr><td class="c-file"><code>tests/test_stream.py</code></td><td class="num">78</td><td>stub SSE 验证 <code>reasoning_content</code> 优先、<code>reasoning</code> 兜底、usage 收集</td></tr>
+            <tr><td class="c-file"><code>tests/test_tools.py</code></td><td class="num">148</td><td>工作区越界拦截、read_file 行号切片、list_dir、Executor 四种决策、未知工具、Schema 形状</td></tr>
+            <tr><td class="c-file"><code>tests/test_cli.py</code></td><td class="num">33</td><td><code>omni tools --out</code> 写出合法 UTF-8、中文完整、无 U+FFFD、纯 LF</td></tr>
+            <tr><td class="c-file"><code>tests/test_tui.py</code></td><td class="num">131</td><td>Textual <code>run_test</code> 无头：挂载、流式回填、<code>/reset</code> 保留 system、补全列表与 Tab 遍历</td></tr>
+            <tr><td class="c-file"><code>contract/tool.schema.json</code></td><td class="num">—</td><td>4 个工具的 OpenAI tools JSON Schema，双端共享契约</td></tr>
+            <tr><td class="c-file"><code>omni*.bat / .ps1</code></td><td class="num">—</td><td>8 个便携启动脚本：优先 <code>.venv\Scripts\python.exe</code>，回退 <code>py -3</code> / <code>python</code>；设 <code>PYTHONUTF8=1</code> 与 <code>PYTHONPATH</code>；<code>.bat</code> 双击结束时 pause（<code>OMNI_NO_PAUSE=1</code> 关）</td></tr>
+            <tr><td class="c-file"><code>pyproject.toml</code></td><td class="num">—</td><td>omni-agent 0.5.0，requires-python ≥3.11，零强制依赖，<code>[tui]</code> 可选 textual≥1.0，入口 <code>omni = omni.cli:main</code></td></tr>
+          </tbody>
+        </table></div></div>
+      </details>
+    </section>
+
+    <!-- ===== 05 核心算法 ===== -->
+    <section id="algorithms">
+      <div class="sec-head"><span class="sec-num">05</span><h2>核心算法与设计思想</h2></div>
+      <p class="section-lead">12 个实现要点，按「通信 → 循环 → 安全 → 渲染 → 检索 → 并发 → 工程」排列。每条都标了对应文件，方便跳回源码。</p>
+
+      <article class="algo" id="algo-1">
+        <div class="algo-head"><span class="algo-idx">01</span><h3>SSE 流式解析与 chunk 归一化</h3><span class="algo-file">omni/llm.py</span></div>
+        <ul>
+          <li>请求 <code>stream: true</code>，<code>urlopen</code> 返回的响应对象可直接逐行迭代——天然流式、边收边吐。</li>
+          <li>只认 <code>data:</code> 行：跳过空行与 <code>:</code> 注释行，<code>data: [DONE]</code> 结束；坏 JSON 跳过该行，容忍非标准帧。</li>
+          <li>各家差异收敛进 <code>Chunk</code>：content / reasoning / finish_reason / usage / tool_calls。</li>
+          <li>思考字段：<code>reasoning_content</code> 优先，回退 <code>reasoning</code>（Q-02）。</li>
+          <li>用量字段：标准 <code>usage</code> 优先；缺失时用 llama.cpp 的 <code>timings</code>（<code>prompt_n</code> + <code>predicted_n</code>）换算。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-2">
+        <div class="algo-head"><span class="algo-idx">02</span><h3><code>tool_calls</code> 流式增量合并</h3><span class="algo-file">omni/loop.py · _merge_calls</span></div>
+        <ul>
+          <li>模型把一次函数调用的 <code>arguments</code> 拆成多个 delta，片段用 <code>index</code> 标识属于第几个调用。</li>
+          <li>用 <code>pending: dict[int, dict]</code> 做槽位累加：<code>id</code>、<code>name</code> 只取非空值，<code>arguments</code> 用字符串拼接；流结束按 index 升序还原，空 id 兜底 <code>call_{step}_{index}</code>。</li>
+          <li>拼完再 <code>json.loads</code> 校验为 dict；失败不抛异常，把「参数不是合法 JSON」当工具结果回喂，让模型自己重试或换工具。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-3">
+        <div class="algo-head"><span class="algo-idx">03</span><h3>重试：错误分类 + 等量抖动 + Retry-After + 总预算</h3><span class="algo-file">omni/llm.py</span></div>
+        <ul>
+          <li><strong>错误分类</strong>：仅 <code>408 / 425 / 429 / 500 / 502 / 503 / 504</code> 与连接类异常可重试；其余 4xx 直接抛 <code>APIError</code>。</li>
+        </ul>
+        <div class="formula">nominal = min(cap, base × 2^attempt)<br>delay   = nominal / 2 + uniform(0, nominal / 2)     // 等量抖动 equal jitter</div>
+        <ul>
+          <li>下界固定为标称值一半：避免 full jitter 抽到接近 0 导致「瞬间重试」；默认 <code>base = 0.5s</code>、<code>cap = 8s</code>、<code>retry_max = 3</code>。</li>
+          <li><strong>Retry-After</strong> 支持纯秒数与 HTTP-date（无时区按 UTC），取 <code>min(hint, cap)</code>，有头时优先于退避公式。</li>
+          <li><strong>总预算 30s</strong>：进入 <code>_open</code> 记 <code>deadline = monotonic() + 30s</code>，睡前检查 <code>now + delay &gt; deadline</code> 则放弃；一旦开始输出流就不再重试。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-4">
+        <div class="algo-head"><span class="algo-idx">04</span><h3>工具注册表与契约驱动</h3><span class="algo-file">omni/registry.py</span></div>
+        <ul>
+          <li><code>@tool(name, description, permission, parameters)</code> 把普通函数包装成 <code>Tool</code>；模块级 <code>GLOBAL</code> 注册表；<code>omni/tools/__init__.py</code> 导入 4 个模块即完成注册——加工具不改 <code>loop.py</code>。</li>
+          <li><code>Registry.schemas()</code> 直接生成 OpenAI <code>tools</code> 数组；<code>omni tools --json --out contract/tool.schema.json</code> 落盘成双端契约。</li>
+          <li>权限等级固定四档（read / write / exec / network），注册时校验；<code>ToolContext</code> 只给 workspace 与 trace，工具拿不到配置和网络凭证。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-5">
+        <div class="algo-head"><span class="algo-idx">05</span><h3>工作区锁定</h3><span class="algo-file">omni/platform.py · Workspace.resolve</span></div>
+        <ul>
+          <li>相对路径拼到 root、绝对路径原样；<code>Path.resolve()</code> 消解 <code>..</code> 与符号链接后再判定：<code>resolved == root</code> 或 <code>root in resolved.parents</code>，否则抛 <code>OutsideWorkspace</code>。</li>
+          <li>只覆盖路径型工具（read_file / list_dir / search_cases）。<code>run_command</code> 继承用户全部权限，可访问工作区外——已知边界（T-08），<code>exec</code> 确认是唯一闸门。</li>
+          <li>输出编码兜底：<code>utf-8</code> → <code>gbk</code> → <code>utf-8 replace</code>，应对中文 Windows 控制台代码页。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-6">
+        <div class="algo-head"><span class="algo-idx">06</span><h3>权限闸门与错误回喂</h3><span class="algo-file">omni/executor.py</span></div>
+        <ul>
+          <li>决策表 <code>policy.get(permission, "deny")</code>：<code>allow</code> 直接执行；<code>ask</code> 拼 <code>name(k=v, …)</code> 预览交 <code>confirm</code>（CLI 是 <code>[y/N]</code>、TUI 是模态弹窗、非交互默认拒）；<code>deny</code> 短拒。</li>
+          <li><strong>异常也是结果</strong>：越界、不存在、超时、工具内部错误一律转成 <code>错误：…</code> 文本回喂模型，不向上抛，模型可自行换路。</li>
+          <li>每次调用写 <code>tool</code> trace：工具名、参数、动作（allow/ask/deny/error）、结果前 500 字。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-7">
+        <div class="algo-head"><span class="algo-idx">07</span><h3>Agent 单循环</h3><span class="algo-file">omni/loop.py · run_turn</span></div>
+<pre><code>schemas = registry.schemas()          # use_tools 关闭时为空
+for step in 1 .. max_steps:
+    流式请求 chat_stream(history, tools=schemas)
+    累计 content / thoughts / usage / pending tool_calls
+    写 trace("reply", model, content, reasoning, usage, elapsed_s, step)
+    if 没有 tool_calls:
+        history += assistant(content); return content
+    history += assistant(content, tool_calls)
+    for call in calls:
+        args = parse(arguments)        # 失败 → 错误文本
+        result, action = executor.run(name, args)
+        history += {"role": "tool", "tool_call_id": id, "content": result}
+    if step == max_steps: 提示并返回</code></pre>
+        <ul>
+          <li><code>history</code> 是唯一会话状态；「工具调用 → 结果 → 再次请求」天然串起来。</li>
+          <li><code>cancel</code> 事件在每个 chunk 检查，置位即抛 <code>KeyboardInterrupt</code>；调用方（cli / tui）负责回滚本轮新增的 history（<code>del history[mark:]</code>）。</li>
+          <li><code>stats</code> 是调用方传入的字典，回传 usage / elapsed_s / steps 给 TUI 状态栏。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-8">
+        <div class="algo-head"><span class="algo-idx">08</span><h3>CLI 渲染状态机</h3><span class="algo-file">omni/render.py · Printer</span></div>
+        <ul>
+          <li>两个布尔位：<code>_thinking</code>（是否显示「思考中…」占位）、<code>_reasoning_open</code>（是否处于 DIM 思考段）。</li>
+          <li>隐藏思考：只打 <code>\r思考中…</code>，真正正文或 <code>end()</code> 时用 <code>\r\033[K</code> 擦掉再写正文。</li>
+          <li>显示思考：首段进 DIM，切正文先 RESET 并空一行，<code>end()</code> 保证样式复位并换行。</li>
+          <li>每次 write 都 <code>flush()</code> 保证流式可见；<code>enable_ansi()</code> 用 <code>os.system("")</code> 触发 Windows VT 序列。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-9">
+        <div class="algo-head"><span class="algo-idx">09</span><h3>BM25 用例检索</h3><span class="algo-file">omni/tools/search.py</span></div>
+        <ul>
+          <li><strong>分词</strong>：英文数字按 <code>[a-zA-Z0-9_]+</code>；中文连续段拆成「单字 + 相邻双字 bigram」——不引分词库也能兼顾单字命中与词组相关性。</li>
+          <li><strong>索引</strong>：内存里对每条用例建词频 <code>Counter</code>，算平均文档长度 <code>avgdl</code> 与词项文档频率 <code>df</code>。</li>
+        </ul>
+        <div class="formula">idf(t)  = ln(1 + (N − df(t) + 0.5) / (df(t) + 0.5))<br>score   = Σ<sub>t∈q</sub> idf(t) · f(t,d)·(k1+1) / ( f(t,d) + k1·(1 − b + b·|d|/avgdl) )<br>k1 = 1.5,  b = 0.75；同分按文档下标稳定排序</div>
+        <ul>
+          <li>语料：<code>cases/</code> 下 <code>*.md</code>（每文件一条，首行非空行当标题）与 <code>*.jsonl</code>（<code>{id,title,body}</code>），按 id 去重，上限 500 条；每次查询重建索引（语料小，省掉持久化）。</li>
+          <li><code>rank(base, query, k)</code> 是唯一排序入口：将来换向量召回只改这个函数，工具契约与上层不变。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-10">
+        <div class="algo-head"><span class="algo-idx">10</span><h3>TUI 线程模型与流式节流</h3><span class="algo-file">omni/tui/app.py</span></div>
+        <ul>
+          <li>UI 主线程只做渲染；一轮对话用 <code>@work(thread=True, exclusive=True, group="turn")</code> 丢到工作线程，exclusive 保证同一时刻只有一轮生成。</li>
+          <li><code>StreamSink</code> 实现 <code>Sink</code> 协议做跨线程桥：文本先累加；<code>_flush</code> 以 50ms（约 20fps）节流，<code>end()</code> 强制刷最后一帧；<code>call_from_thread(app.render_stream, …)</code> 回 UI 线程更新 <code>Static</code> 与 <code>Markdown</code>。</li>
+          <li>确认弹窗跨线程：<code>call_from_thread(push_screen, ConfirmScreen(preview), callback)</code> + <code>threading.Event.wait(300)</code>；<code>dismiss(bool)</code> 置结果并唤醒，超时 300s 视为拒绝。</li>
+          <li>取消：<code>_cancel</code> 事件传给 <code>run_turn</code>；Ctrl+C 先看 <code>screen.get_selected_text()</code>，有选区走剪贴板（Windows 用 ctypes 调 Win32，其它平台回落 OSC 52），无选区且忙时置 cancel，空闲时退出。</li>
+          <li>补全状态机：<code>/</code> 开头且不含空格时对 <code>COMMANDS</code> 前缀匹配；<code>move_suggest(±1)</code> 取模循环；Tab 写回输入框并让高亮下移一格；Esc 收起。<strong>自触发陷阱</strong>：写回会触发 <code>Input.Changed</code> 重算，用 <code>_completed_value</code> 比对并跳过那一次事件，否则候选被截成一项、Tab 遍历断裂。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-11">
+        <div class="algo-head"><span class="algo-idx">11</span><h3>配置优先级、编码与契约导出</h3><span class="algo-file">omni/config.py · omni/cli.py</span></div>
+        <ul>
+          <li>优先级：dataclass 默认值 → <code>~/.omni/config.toml</code>（<code>OMNI_HOME</code> 可换目录）→ <code>OMNI_*</code> 环境变量 → 命令行参数。</li>
+          <li><code>api_root()</code> 归一化：去掉尾斜杠，不以 <code>/v1</code> 结尾就补 <code>/v1</code>，再派生 <code>/chat/completions</code> 与 <code>/models</code>。</li>
+          <li>编码处理链：入口 <code>sys.stdout/stderr.reconfigure(encoding="utf-8", errors="replace")</code>；Windows 开 VT；<code>omni tools --out</code> 由 Python 以 UTF-8 + LF 直接落盘，<strong>不经过 PowerShell 管道</strong>（管道会用控制台代码页解码原生 stdout，把中文变 U+FFFD）。</li>
+        </ul>
+      </article>
+
+      <article class="algo" id="algo-12">
+        <div class="algo-head"><span class="algo-idx">12</span><h3>无头测试思想</h3><span class="algo-file">tests/</span></div>
+        <ul>
+          <li>协议层不连真模型：标准库 <code>http.server</code> 起本地 stub，按预设脚本返回 SSE / 错误状态，验证重试次数、等待区间、字段兼容。</li>
+          <li>工具与闸门用临时目录 + 假 <code>confirm</code> 回调，直接断言返回值与 trace 动作。</li>
+          <li>TUI 用 <code>App.run_test()</code> 无头驱动，注入 StubClient——不依赖终端、不花 token。27 个测试全绿。</li>
+        </ul>
+      </article>
+    </section>
+
+    <!-- ===== 06 需求 ===== -->
+    <section id="requirements">
+      <div class="sec-head"><span class="sec-num">06</span><h2>需求全景</h2></div>
+      <p class="section-lead">需求唯一来源是 <code>docs/md/REQUIREMENTS.md</code>：共 <strong>56 条</strong>，已实现 22 · 计划 26 · 未开始 1 · 已定 4 · 部分 2 · 未验证 1。状态与优先级口径：P0 阻塞主流程，P1 重要，P2 有用可延后，P3 有空再说。</p>
+
+      <h3 id="milestones">里程碑</h3>
+      <div class="ms-grid">
+        <div class="ms"><div class="ms-top"><span class="ms-code">M0</span><span class="ms-title">聊天 CLI</span><span class="badge st-impl">完成</span></div><p>连续对话 20 轮不崩；流式输出；Ctrl+C 可中断；每次请求 JSONL。</p></div>
+        <div class="ms"><div class="ms-top"><span class="ms-code">M1</span><span class="ms-title">工具调用</span><span class="badge st-impl">完成</span></div><p>只读工具可用；危险操作二次确认；工具调用可回放。</p></div>
+        <div class="ms"><div class="ms-top"><span class="ms-code">M2</span><span class="ms-title">持久化</span><span class="badge st-plan">计划</span></div><p>会话可恢复；历史可检索。</p></div>
+        <div class="ms current"><div class="ms-top"><span class="ms-code">M2.5</span><span class="ms-title">基础设施与评测</span><span class="badge st-plan">当前主线</span></div><p><code>omni stats</code> 出指标；评测集可回归；上下文压缩与并发可用；MCP / Skill / 服务化有最小验证。</p></div>
+        <div class="ms"><div class="ms-top"><span class="ms-code">M3</span><span class="ms-title">代码理解</span><span class="badge st-plan">计划</span></div><p>能在仓库内检索并给出补丁。</p></div>
+        <div class="ms"><div class="ms-top"><span class="ms-code">M4</span><span class="ms-title">Android</span><span class="badge st-todo">扩展线末尾</span></div><p>黄金用例双端回放，工具序列一致。</p></div>
+        <div class="ms"><div class="ms-top"><span class="ms-code">M5</span><span class="ms-title">跨设备同步</span><span class="badge st-todo">扩展线末尾</span></div><p>会话与工作区可在局域网内同步。</p></div>
+      </div>
+
+      <h3 id="req-explorer">需求条目 · 可筛选</h3>
+      <div class="req-controls">
+        <div class="chips" id="statusChips">
+          <span class="lbl">状态</span>
+          <button class="chip active" data-val="">全部</button>
+          <button class="chip" data-val="已实现">已实现</button>
+          <button class="chip" data-val="计划">计划</button>
+          <button class="chip" data-val="部分">部分</button>
+          <button class="chip" data-val="未开始">未开始</button>
+          <button class="chip" data-val="未验证">未验证</button>
+          <button class="chip" data-val="已定">已定</button>
+        </div>
+        <div class="chips" id="prioChips">
+          <span class="lbl">优先级</span>
+          <button class="chip active" data-val="">全部</button>
+          <button class="chip" data-val="P0">P0</button>
+          <button class="chip" data-val="P1">P1</button>
+          <button class="chip" data-val="P2">P2</button>
+          <button class="chip" data-val="P3">P3</button>
+        </div>
+        <input class="search-input" id="reqSearch" type="search" placeholder="搜索编号 / 关键词…" aria-label="搜索需求">
+      </div>
+      <div class="req-count" id="reqCount">显示 56 / 56 条</div>
+      <div class="table-wrap req-wrap">
+        <table id="reqTable">
+          <thead><tr><th style="width:92px">编号</th><th>需求</th><th style="width:86px">状态</th><th style="width:56px">优先级</th></tr></thead>
+          <tbody>
+            <tr class="group-row"><th colspan="4">M0 · 聊天 CLI 基线</th></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-01 功能 支持任意 openai 兼容的 /v1/chat/completions omni/llm.py · chat_stream() —"><td class="c-id"><span class="code">FR-01</span><span class="c-type">功能</span></td><td><div class="req-text">支持任意 OpenAI 兼容的 /v1/chat/completions</div><div class="req-meta"><span class="loc">omni/llm.py · chat_stream()</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-02 功能 base_url 可配；http 与 https 均可；默认校验证书 omni/config.py · api_root()；ssl 默认上下文 insecure 仅配置文件可开"><td class="c-id"><span class="code">FR-02</span><span class="c-type">功能</span></td><td><div class="req-text">base_url 可配；http 与 https 均可；默认校验证书</div><div class="req-meta"><span class="loc">omni/config.py · api_root()；ssl 默认上下文</span><span class="note">insecure 仅配置文件可开</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-03 功能 流式输出；思考内容与正文分开渲染（兼容 reasoning_content 与 reasoning） omni/llm.py · reasoning_text()；omni/render.py 分流 两种字段名都认，reasoning_content 优先（q-02）"><td class="c-id"><span class="code">FR-03</span><span class="c-type">功能</span></td><td><div class="req-text">流式输出；思考内容与正文分开渲染（兼容 reasoning_content 与 reasoning）</div><div class="req-meta"><span class="loc">omni/llm.py · reasoning_text()；omni/render.py 分流</span><span class="note">两种字段名都认，reasoning_content 优先（Q-02）</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-04 安全 密钥不写入日志 omni/config.py 读环境变量与 toml；omni/trace.py 白名单字段 配置文件内为明文"><td class="c-id"><span class="code">FR-04</span><span class="c-type">安全</span></td><td><div class="req-text">密钥不写入日志</div><div class="req-meta"><span class="loc">omni/config.py 读环境变量与 TOML；omni/trace.py 白名单字段</span><span class="note">配置文件内为明文</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="fr-05 功能 请求失败重试：错误分类（408/425/429/5xx 重试，4xx 不重试）+ 指数退避 + 尊重 retry-after；已开始输出后不重试 omni/llm.py · _open() / retry_delay() / parse_retry_after() 等量抖动，下界为标称值一半；最多重试 3 次，总预算 30 秒"><td class="c-id"><span class="code">FR-05</span><span class="c-type">功能</span></td><td><div class="req-text">请求失败重试：错误分类（408/425/429/5xx 重试，4xx 不重试）+ 指数退避 + 尊重 Retry-After；已开始输出后不重试</div><div class="req-meta"><span class="loc">omni/llm.py · _open() / retry_delay() / parse_retry_after()</span><span class="note">等量抖动，下界为标称值一半；最多重试 3 次，总预算 30 秒</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="fr-06 功能 超时可配置 omni/config.py · timeout —"><td class="c-id"><span class="code">FR-06</span><span class="c-type">功能</span></td><td><div class="req-text">超时可配置</div><div class="req-meta"><span class="loc">omni/config.py · timeout</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-07 功能 子命令 chat / run / models / config omni/cli.py · build_parser() —"><td class="c-id"><span class="code">FR-07</span><span class="c-type">功能</span></td><td><div class="req-text">子命令 chat / run / models / config</div><div class="req-meta"><span class="loc">omni/cli.py · build_parser()</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="fr-08 功能 会话内命令 /reset /system /model /reasoning omni/cli.py · handle_command() —"><td class="c-id"><span class="code">FR-08</span><span class="c-type">功能</span></td><td><div class="req-text">会话内命令 /reset /system /model /reasoning</div><div class="req-meta"><span class="loc">omni/cli.py · handle_command()</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="fr-09 功能 ctrl+c 中断生成但不退出会话 omni/cli.py · cmd_chat() 中断时本轮用户消息会出栈"><td class="c-id"><span class="code">FR-09</span><span class="c-type">功能</span></td><td><div class="req-text">Ctrl+C 中断生成但不退出会话</div><div class="req-meta"><span class="loc">omni/cli.py · cmd_chat()</span><span class="note">中断时本轮用户消息会出栈</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="fr-10 功能 中文输入输出不乱码 omni/cli.py 重设编码；omni/render.py 实测通过"><td class="c-id"><span class="code">FR-10</span><span class="c-type">功能</span></td><td><div class="req-text">中文输入输出不乱码</div><div class="req-meta"><span class="loc">omni/cli.py 重设编码；omni/render.py</span><span class="note">实测通过</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="部分" data-prio="P1" data-search="fr-15 记录 每次请求写一行 jsonl（模型、耗时、用量） omni/trace.py 未记录完整 messages"><td class="c-id"><span class="code">FR-15</span><span class="c-type">记录</span></td><td><div class="req-text">每次请求写一行 JSONL（模型、耗时、用量）</div><div class="req-meta"><span class="loc">omni/trace.py</span><span class="note">未记录完整 messages</span></div></td><td><span class="badge st-part">部分</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="未开始" data-prio="P2" data-search="fr-16 记录 会话可回放 — 归入 m2"><td class="c-id"><span class="code">FR-16</span><span class="c-type">记录</span></td><td><div class="req-text">会话可回放</div><div class="req-meta"><span class="note">归入 M2</span></div></td><td><span class="badge st-todo">未开始</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="nfr-01 非功能 python 3.11+；内核零第三方依赖（tui 层除外） pyproject.toml · optional-dependencies tui 用 textual，不带它也能跑 cli"><td class="c-id"><span class="code">NFR-01</span><span class="c-type">非功能</span></td><td><div class="req-text">Python 3.11+；内核零第三方依赖（TUI 层除外）</div><div class="req-meta"><span class="loc">pyproject.toml · optional-dependencies</span><span class="note">TUI 用 textual，不带它也能跑 CLI</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="部分" data-prio="P2" data-search="nfr-02 非功能 单模块不超过 400 行 — tui/app.py 539 行超限，待按「补全/渲染/确认」拆分；其余最大 cli.py 353 行"><td class="c-id"><span class="code">NFR-02</span><span class="c-type">非功能</span></td><td><div class="req-text">单模块不超过 400 行</div><div class="req-meta"><span class="note"><code>tui/app.py</code> 539 行超限，待按「补全/渲染/确认」拆分；其余最大 cli.py 353 行</span></div></td><td><span class="badge st-part">部分</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="nfr-03 非功能 内核不 import 平台专有库 omni/* —"><td class="c-id"><span class="code">NFR-03</span><span class="c-type">非功能</span></td><td><div class="req-text">内核不 import 平台专有库</div><div class="req-meta"><span class="loc">omni/*</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="未验证" data-prio="P1" data-search="m0-ace 验收 连续对话 20 轮不崩 — 目前只跑过单轮与两轮"><td class="c-id"><span class="code">M0-ACE</span><span class="c-type">验收</span></td><td><div class="req-text">连续对话 20 轮不崩</div><div class="req-meta"><span class="note">目前只跑过单轮与两轮</span></div></td><td><span class="badge st-unv">未验证</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P2" data-search="ext-01 功能 模型自动探测（读取 /v1/models） omni/llm.py · model 属性 原需求之外"><td class="c-id"><span class="code">EXT-01</span><span class="c-type">功能</span></td><td><div class="req-text">模型自动探测（读取 /v1/models）</div><div class="req-meta"><span class="loc">omni/llm.py · model 属性</span><span class="note">原需求之外</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="group-row"><th colspan="4">M1 · 工具循环与权限</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="fr-17 功能 多模态输入：图片以 url 或 base64 传入，按模型能力自动启用 omni/llm.py · content 组装；omni/config.py · multimodal 默认开，可配置关闭；模型不支持时降级为纯文本"><td class="c-id"><span class="code">FR-17</span><span class="c-type">功能</span></td><td><div class="req-text">多模态输入：图片以 URL 或 base64 传入，按模型能力自动启用</div><div class="req-meta"><span class="loc">omni/llm.py · content 组装；omni/config.py · multimodal</span><span class="note">默认开，可配置关闭；模型不支持时降级为纯文本</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="fr-18 功能 全屏 tui：转录区、输入历史、状态栏、确认弹窗、ctrl+c 中断、/ 命令补全（↑↓ 选择 / tab 遍历 / esc 收起） omni/tui/（可选依赖 textual） 与 cli 共用同一内核；无 textual 时提示安装"><td class="c-id"><span class="code">FR-18</span><span class="c-type">功能</span></td><td><div class="req-text">全屏 TUI：转录区、输入历史、状态栏、确认弹窗、Ctrl+C 中断、<code>/</code> 命令补全（↑↓ 选择 / Tab 遍历 / Esc 收起）</div><div class="req-meta"><span class="loc">omni/tui/（可选依赖 textual）</span><span class="note">与 CLI 共用同一内核；无 textual 时提示安装</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-01 功能 工具调用循环：多步、最大步数、错误回喂 omni/loop.py 最多 8 步，可用 --max-steps 调；每步写 trace"><td class="c-id"><span class="code">T-01</span><span class="c-type">功能</span></td><td><div class="req-text">工具调用循环：多步、最大步数、错误回喂</div><div class="req-meta"><span class="loc">omni/loop.py</span><span class="note">最多 8 步，可用 --max-steps 调；每步写 trace</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-02 功能 工具注册表与 json schema 生成 omni/registry.py 装饰器注册，加工具不改内核"><td class="c-id"><span class="code">T-02</span><span class="c-type">功能</span></td><td><div class="req-text">工具注册表与 JSON Schema 生成</div><div class="req-meta"><span class="loc">omni/registry.py</span><span class="note">装饰器注册，加工具不改内核</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-03 功能 read_file / list_dir / run_command / search_cases 四个工具 omni/tools/ 只读优先；写与执行走权限层；search_cases 用 bm25，rank() 是换向量召回的唯一切换点"><td class="c-id"><span class="code">T-03</span><span class="c-type">功能</span></td><td><div class="req-text">read_file / list_dir / run_command / search_cases 四个工具</div><div class="req-meta"><span class="loc">omni/tools/</span><span class="note">只读优先；写与执行走权限层；search_cases 用 BM25，<code>rank()</code> 是换向量召回的唯一切换点</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-04 安全 工作区锁定：路径解析后必须落在 workspace 内 omni/platform.py · workspace.resolve() 只覆盖路径型工具（read_file / list_dir）；越界作为工具错误回喂；shell 见 t-08"><td class="c-id"><span class="code">T-04</span><span class="c-type">安全</span></td><td><div class="req-text">工作区锁定：路径解析后必须落在 workspace 内</div><div class="req-meta"><span class="loc">omni/platform.py · Workspace.resolve()</span><span class="note">只覆盖路径型工具（read_file / list_dir）；越界作为工具错误回喂；shell 见 T-08</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-05 安全 权限等级 + 策略文件 + 二次确认 omni/executor.py；omni/config.py · [policy] read 放行；write/exec 逐次确认；network 默认 deny"><td class="c-id"><span class="code">T-05</span><span class="c-type">安全</span></td><td><div class="req-text">权限等级 + 策略文件 + 二次确认</div><div class="req-meta"><span class="loc">omni/executor.py；omni/config.py · [policy]</span><span class="note">read 放行；write/exec 逐次确认；network 默认 deny</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="t-06 记录 工具调用写入 trace omni/executor.py · _log() 记录 action、参数与结果摘要"><td class="c-id"><span class="code">T-06</span><span class="c-type">记录</span></td><td><div class="req-text">工具调用写入 trace</div><div class="req-meta"><span class="loc">omni/executor.py · _log()</span><span class="note">记录 action、参数与结果摘要</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P1" data-search="t-07 契约 工具契约文件 contract/tool.schema.json 由 python -m omni tools --json 生成"><td class="c-id"><span class="code">T-07</span><span class="c-type">契约</span></td><td><div class="req-text">工具契约文件</div><div class="req-meta"><span class="loc">contract/tool.schema.json</span><span class="note">由 python -m omni tools --json 生成</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已实现" data-prio="P0" data-search="t-08 安全 shell 不是沙箱：run_command 以工作目录为 cwd，但继承用户全部权限，可访问工作区之外 omni/platform.py · workspace.run()；omni/tools/shell.py 已知边界而非缺陷；exec 确认是唯一闸门，真隔离留到 m4（a-02）再定"><td class="c-id"><span class="code">T-08</span><span class="c-type">安全</span></td><td><div class="req-text">shell 不是沙箱：run_command 以工作目录为 cwd，但继承用户全部权限，可访问工作区之外</div><div class="req-meta"><span class="loc">omni/platform.py · Workspace.run()；omni/tools/shell.py</span><span class="note">已知边界而非缺陷；exec 确认是唯一闸门，真隔离留到 M4（A-02）再定</span></div></td><td><span class="badge st-impl">已实现</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="group-row"><th colspan="4">M2 · 持久化与回放</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="p-01 功能 会话持久化（sqlite） — 断点续聊、历史检索"><td class="c-id"><span class="code">P-01</span><span class="c-type">功能</span></td><td><div class="req-text">会话持久化（SQLite）</div><div class="req-meta"><span class="note">断点续聊、历史检索</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="p-02 功能 replay 子命令：逐步回放某次会话 — —"><td class="c-id"><span class="code">P-02</span><span class="c-type">功能</span></td><td><div class="req-text">replay 子命令：逐步回放某次会话</div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="p-03 功能 上下文截断：按 token 预算裁剪 — 岗位主线项；最近 n 轮 + 早期摘要；50 轮对话压测不超窗"><td class="c-id"><span class="code">P-03</span><span class="c-type">功能</span></td><td><div class="req-text">上下文截断：按 token 预算裁剪</div><div class="req-meta"><span class="note">岗位主线项；最近 N 轮 + 早期摘要；50 轮对话压测不超窗</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="p-04 记录 完整请求日志，支持离线重建 — —"><td class="c-id"><span class="code">P-04</span><span class="c-type">记录</span></td><td><div class="req-text">完整请求日志，支持离线重建</div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="group-row"><th colspan="4">M2.5 · 基础设施与评测（岗位主线）</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="o-01 功能 指标聚合：omni stats 从 trace 算任务成功率、平均步数、p95 延迟、token/任务 — 新增 omni/metrics.py；按模型分组可选"><td class="c-id"><span class="code">O-01</span><span class="c-type">功能</span></td><td><div class="req-text">指标聚合：<code>omni stats</code> 从 trace 算任务成功率、平均步数、P95 延迟、token/任务</div><div class="req-meta"><span class="note">新增 <code>omni/metrics.py</code>；按模型分组可选</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="o-02 记录 trace 增加 trace_id / step / 工具耗时 duration_ms，支持还原调用链路 omni/trace.py；omni/executor.py 目前只有 reply 有耗时，工具调用无耗时"><td class="c-id"><span class="code">O-02</span><span class="c-type">记录</span></td><td><div class="req-text">trace 增加 <code>trace_id</code> / <code>step</code> / 工具耗时 <code>duration_ms</code>，支持还原调用链路</div><div class="req-meta"><span class="loc">omni/trace.py；omni/executor.py</span><span class="note">目前只有 reply 有耗时，工具调用无耗时</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="e-01 评测 评测集 + omni eval：约 20 条 golden 任务 → 工具命中率 / 平均步数 / 通过率 / 越权拦截率 — 回归对比；对应 jd「评测」"><td class="c-id"><span class="code">E-01</span><span class="c-type">评测</span></td><td><div class="req-text">评测集 + <code>omni eval</code>：约 20 条 golden 任务 → 工具命中率 / 平均步数 / 通过率 / 越权拦截率</div><div class="req-meta"><span class="note">回归对比；对应 JD「评测」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="e-02 记录 压测基准：10 个并发任务的成功率 / p95 / token 每任务，写入 docs/bench.md — 原砍线项「压测细节」；依赖 e-01、r-01"><td class="c-id"><span class="code">E-02</span><span class="c-type">记录</span></td><td><div class="req-text">压测基准：10 个并发任务的成功率 / P95 / token 每任务，写入 <code>docs/BENCH.md</code></div><div class="req-meta"><span class="note">原砍线项「压测细节」；依赖 E-01、R-01</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="r-01 功能 并发工具执行：线程池 + 最大并发 + 结果缓存；ask 级确认串行化 omni/loop.py；omni/executor.py 默认并发 1，跑通再升 4"><td class="c-id"><span class="code">R-01</span><span class="c-type">功能</span></td><td><div class="req-text">并发工具执行：线程池 + 最大并发 + 结果缓存；<code>ask</code> 级确认串行化</div><div class="req-meta"><span class="loc">omni/loop.py；omni/executor.py</span><span class="note">默认并发 1，跑通再升 4</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="r-02 功能 任务检查点与续跑：每步落盘，失败从最后一步恢复（--resume） — 依赖 p-01；对应 jd「任务编排 / 错误恢复」"><td class="c-id"><span class="code">R-02</span><span class="c-type">功能</span></td><td><div class="req-text">任务检查点与续跑：每步落盘，失败从最后一步恢复（<code>--resume</code>）</div><div class="req-meta"><span class="note">依赖 P-01；对应 JD「任务编排 / 错误恢复」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="sk-01 功能 skill 抽象：目录 + skill.md，绑定提示词片段、工具白名单与可选脚本；示例「ci 失败定位」 — 对应 jd「agent 与 skill」"><td class="c-id"><span class="code">SK-01</span><span class="c-type">功能</span></td><td><div class="req-text">Skill 抽象：目录 + <code>SKILL.md</code>，绑定提示词片段、工具白名单与可选脚本；示例「CI 失败定位」</div><div class="req-meta"><span class="note">对应 JD「Agent 与 Skill」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="mcp-01 功能 mcp client（stdio，官方 mcp sdk 作可选依赖）挂载外部 server；失败降级内置工具 — 只做 stdio，不做 sse"><td class="c-id"><span class="code">MCP-01</span><span class="c-type">功能</span></td><td><div class="req-text">MCP client（stdio，官方 mcp SDK 作可选依赖）挂载外部 server；失败降级内置工具</div><div class="req-meta"><span class="note">只做 stdio，不做 SSE</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="mcp-02 功能 内置工具导出为 mcp server — 复用 tools --json 的 schema"><td class="c-id"><span class="code">MCP-02</span><span class="c-type">功能</span></td><td><div class="req-text">内置工具导出为 MCP server</div><div class="req-meta"><span class="note">复用 <code>tools --json</code> 的 schema</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="ma-01 功能 最小多 agent：planner + executor，失败重规划，共享 trace — 只做双角色，不做消息总线"><td class="c-id"><span class="code">MA-01</span><span class="c-type">功能</span></td><td><div class="req-text">最小多 Agent：planner + executor，失败重规划，共享 trace</div><div class="req-meta"><span class="note">只做双角色，不做消息总线</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P0" data-search="t-09 功能 通用 http 工具 http_request（permission=network）：超时 / 重试 / 分页 / 错误映射 — 默认策略 network 改为 ask；对应 jd 职责 3 的「稳定工具层」"><td class="c-id"><span class="code">T-09</span><span class="c-type">功能</span></td><td><div class="req-text">通用 HTTP 工具 <code>http_request</code>（permission=network）：超时 / 重试 / 分页 / 错误映射</div><div class="req-meta"><span class="note">默认策略 network 改为 ask；对应 JD 职责 3 的「稳定工具层」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p0">P0</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="t-10 功能 gitlab issue/mr 只读工具；jira 只读 — 基于 t-09；token 走环境变量，写操作走 ask"><td class="c-id"><span class="code">T-10</span><span class="c-type">功能</span></td><td><div class="req-text">GitLab issue/MR 只读工具；Jira 只读</div><div class="req-meta"><span class="note">基于 T-09；token 走环境变量，写操作走 ask</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="svc-01 功能 omni serve：http api（post /chat，sse 流式返回） — 对应 jd「上线」与加分项「api 设计」"><td class="c-id"><span class="code">SVC-01</span><span class="c-type">功能</span></td><td><div class="req-text"><code>omni serve</code>：HTTP API（POST /chat，SSE 流式返回）</div><div class="req-meta"><span class="note">对应 JD「上线」与加分项「API 设计」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P1" data-search="ci-01 工程 github actions（linux 跑单元测试 + lint）+ dockerfile — 顺带验证 linux 下 shell 与编码差异"><td class="c-id"><span class="code">CI-01</span><span class="c-type">工程</span></td><td><div class="req-text">GitHub Actions（Linux 跑单元测试 + lint）+ Dockerfile</div><div class="req-meta"><span class="note">顺带验证 Linux 下 shell 与编码差异</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="lang-01 工程 静态语言样例：go 写 200 行 http 工具服务 — jd「了解一门静态语言（go/c++/rust 任一）」"><td class="c-id"><span class="code">LANG-01</span><span class="c-type">工程</span></td><td><div class="req-text">静态语言样例：Go 写 200 行 HTTP 工具服务</div><div class="req-meta"><span class="note">JD「了解一门静态语言（Go/C++/Rust 任一）」</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="group-row"><th colspan="4">M3 · 代码理解</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="c-01 功能 search_text / apply_patch — 代码库理解的基础"><td class="c-id"><span class="code">C-01</span><span class="c-type">功能</span></td><td><div class="req-text">search_text / apply_patch</div><div class="req-meta"><span class="note">代码库理解的基础</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P3" data-search="c-02 功能 代码库索引与定位 — —"><td class="c-id"><span class="code">C-02</span><span class="c-type">功能</span></td><td><div class="req-text">代码库索引与定位</div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p3">P3</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="c-03 功能 代码库检索（rag）：分块 + 路径权重 + 增量索引，结果带引用 — 原砍线项「rag」；优先做代码库检索而非通用 rag"><td class="c-id"><span class="code">C-03</span><span class="c-type">功能</span></td><td><div class="req-text">代码库检索（RAG）：分块 + 路径权重 + 增量索引，结果带引用</div><div class="req-meta"><span class="note">原砍线项「RAG」；优先做代码库检索而非通用 RAG</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="group-row"><th colspan="4">M4 · Android 迁移</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P3" data-search="a-01 功能 android 端按契约迁移 — 黄金用例双端回放一致"><td class="c-id"><span class="code">A-01</span><span class="c-type">功能</span></td><td><div class="req-text">Android 端按契约迁移</div><div class="req-meta"><span class="note">黄金用例双端回放一致</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p3">P3</span></td></tr>
+            <tr class="req-row" data-status="计划" data-prio="P2" data-search="a-02 安全 shell 真隔离（windows job object / 低权限账户；android 限制在 app 私有目录） — 用户 2026-12-10 决定暂搁置，m4 时再定；当前只有 exec 确认（见 t-08）"><td class="c-id"><span class="code">A-02</span><span class="c-type">安全</span></td><td><div class="req-text">shell 真隔离（Windows Job Object / 低权限账户；Android 限制在 app 私有目录）</div><div class="req-meta"><span class="note">用户 2026-12-10 决定暂搁置，M4 时再定；当前只有 exec 确认（见 T-08）</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p2">P2</span></td></tr>
+            <tr class="group-row"><th colspan="4">M5 · 跨设备同步</th></tr>
+            <tr class="req-row" data-status="计划" data-prio="P3" data-search="p-05 功能 工作区文件内网同步（局域网直连，不经公网） — 配合会话跨设备同步使用"><td class="c-id"><span class="code">P-05</span><span class="c-type">功能</span></td><td><div class="req-text">工作区文件内网同步（局域网直连，不经公网）</div><div class="req-meta"><span class="note">配合会话跨设备同步使用</span></div></td><td><span class="badge st-plan">计划</span></td><td><span class="prio p3">P3</span></td></tr>
+            <tr class="group-row"><th colspan="4">全局 · 决策记录</th></tr>
+            <tr class="req-row" data-status="已定" data-prio="P1" data-search="q-01 决策 fr-05 退避策略选型与抖动方式 — 选 b+c：指数退避 + 等量抖动，尊重 retry-after；不做熔断"><td class="c-id"><span class="code">Q-01</span><span class="c-type">决策</span></td><td><div class="req-text">FR-05 退避策略选型与抖动方式</div><div class="req-meta"><span class="note">选 B+C：指数退避 + 等量抖动，尊重 Retry-After；不做熔断</span></div></td><td><span class="badge st-dec">已定</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已定" data-prio="P1" data-search="q-02 决策 是否兼容 reasoning 字段名（openrouter 系） — 是：同时识别 reasoning_content 与 reasoning"><td class="c-id"><span class="code">Q-02</span><span class="c-type">决策</span></td><td><div class="req-text">是否兼容 reasoning 字段名（OpenRouter 系）</div><div class="req-meta"><span class="note">是：同时识别 reasoning_content 与 reasoning</span></div></td><td><span class="badge st-dec">已定</span></td><td><span class="prio p1">P1</span></td></tr>
+            <tr class="req-row" data-status="已定" data-prio="P3" data-search="q-03 决策 会话是否跨设备同步 — 放到 m5 之后；同时新增内网同步工作区文件（p-05）"><td class="c-id"><span class="code">Q-03</span><span class="c-type">决策</span></td><td><div class="req-text">会话是否跨设备同步</div><div class="req-meta"><span class="note">放到 M5 之后；同时新增内网同步工作区文件（P-05）</span></div></td><td><span class="badge st-dec">已定</span></td><td><span class="prio p3">P3</span></td></tr>
+            <tr class="req-row" data-status="已定" data-prio="P2" data-search="q-04 决策 是否启用当前模型的多模态能力 — 依 api 而定：尽最大可能启用并给开关（fr-17）"><td class="c-id"><span class="code">Q-04</span><span class="c-type">决策</span></td><td><div class="req-text">是否启用当前模型的多模态能力</div><div class="req-meta"><span class="note">依 API 而定：尽最大可能启用并给开关（FR-17）</span></div></td><td><span class="badge st-dec">已定</span></td><td><span class="prio p2">P2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details>
+        <summary>需求约定</summary>
+        <div class="dbody">
+          <ul class="bullets">
+            <li>编号一经分配不复用；删除只影响需求表，不影响 git 历史。</li>
+            <li>实现位置写「文件 · 函数」；未动工写 <code>—</code>。</li>
+            <li>验收类条目的状态只有「未验证 / 通过」，不写「已实现」。</li>
+            <li>双端迁移以需求表的契约为准，Android 侧不另建需求表。</li>
+            <li>排期不绑日期，按先后顺序列子项；执行顺序以 <code>SPRINT.md</code> 为准，需求状态以 <code>REQUIREMENTS.md</code> 为准。</li>
+            <li>优先级分层：P0 是核心线（先做）；P1 / P2 / P3 是扩展线，记录在案按序推进——不再砍线，只调顺序。</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===== 07 路线图 ===== -->
+    <section id="roadmap">
+      <div class="sec-head"><span class="sec-num">07</span><h2>路线图</h2></div>
+      <p class="section-lead">时间弹性，不绑日期：完成一项再动下一项。<strong>不再砍线</strong>——所有未完成需求按优先级分成两条线：核心线（P0）先做，扩展线（P1 → P2 → P3）记录在案、按序推进。</p>
+      <div class="note-box">原砍线里的 6 项全部回到计划：<strong>并发</strong>（R-01）在核心线；<strong>多 Agent</strong>（MA-01）、<strong>GitLab 工具</strong>（T-10）、<strong>Go</strong>（LANG-01）、<strong>RAG</strong>（C-03）、<strong>压测细节</strong>（E-02）在扩展线，下文标 <span class="tag-orig">原砍线项</span>。</div>
+
+      <h3 id="core-line">核心线（P0，按先后顺序）</h3>
+      <div class="grid g3">
+        <div class="stage">
+          <div class="stage-head"><h4>阶段一 · 先有数字</h4><span class="stage-flow">O-02 → O-01 → E-01</span></div>
+          <ul class="task-list">
+            <li class="task"><span class="tnum">01</span><span class="tcode p0">O-02</span><span>trace 增加 <code>trace_id</code> / <code>step</code> / 工具耗时 <code>duration_ms</code></span></li>
+            <li class="task"><span class="tnum">02</span><span class="tcode p0">O-01</span><span><code>omni stats</code>：成功率 / 平均步数 / P95 / token 每任务</span></li>
+            <li class="task"><span class="tnum">03</span><span class="tcode p0">E-01</span><span>评测集（约 20 条 golden 任务）+ <code>omni eval</code></span></li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="stage-head"><h4>阶段二 · 上下文与并发</h4><span class="stage-flow">P-03 → R-01</span></div>
+          <ul class="task-list">
+            <li class="task"><span class="tnum">04</span><span class="tcode p0">P-03</span><span>上下文截断：token 预算 + 最近 N 轮 + 早期摘要</span></li>
+            <li class="task"><span class="tnum">05</span><span class="tcode p0">R-01</span><span>并发工具执行：线程池 + 最大并发 + 结果缓存 + <code>ask</code> 串行化 <span class="tag-orig">原砍线项</span></span></li>
+          </ul>
+        </div>
+        <div class="stage">
+          <div class="stage-head"><h4>阶段三 · 工具层</h4><span class="stage-flow">T-09</span></div>
+          <ul class="task-list">
+            <li class="task"><span class="tnum">06</span><span class="tcode p0">T-09</span><span>通用 <code>http_request</code> 工具（permission=network，策略改 ask）</span></li>
+          </ul>
+          <p class="small muted" style="margin:10px 0 0">核心线完成 = 有指标和评测、能扛长对话与并发、能调外部 API。</p>
+        </div>
+      </div>
+
+      <h3 id="extension">扩展线（按优先级记录，不砍线）</h3>
+      <div class="grid g3">
+        <div class="prio-col">
+          <div class="prio-col-head"><span class="prio p1">P1</span><h4>核心线做完接着做</h4></div>
+          <ul class="task-list">
+            <li class="task"><span class="tcode p1">R-02</span><span>任务检查点与续跑（<code>--resume</code>）</span></li>
+            <li class="task"><span class="tcode p1">P-01</span><span>会话持久化（SQLite）</span></li>
+            <li class="task"><span class="tcode p1">P-02</span><span>replay 子命令：逐步回放某次会话</span></li>
+            <li class="task"><span class="tcode p1">P-04</span><span>完整请求日志，支持离线重建</span></li>
+            <li class="task"><span class="tcode p1">FR-15</span><span>补全 trace 的 messages 字段</span></li>
+            <li class="task"><span class="tcode p1">M0-ACE</span><span>验收：连续对话 20 轮不崩</span></li>
+            <li class="task"><span class="tcode p1">T-10</span><span>GitLab issue/MR 只读；Jira 只读（token 走环境变量）<span class="tag-orig">原砍线项</span></span></li>
+            <li class="task"><span class="tcode p1">MCP-01</span><span>MCP client（stdio，官方 mcp SDK）</span></li>
+            <li class="task"><span class="tcode p1">MA-01</span><span>最小多 Agent：planner + executor，失败重规划<span class="tag-orig">原砍线项</span></span></li>
+            <li class="task"><span class="tcode p1">SK-01</span><span>Skill 抽象（<code>SKILL.md</code> + 工具白名单）+「CI 失败定位」示例</span></li>
+            <li class="task"><span class="tcode p1">CI-01</span><span>Dockerfile + GitHub Actions（Linux 单测与 lint）</span></li>
+            <li class="task"><span class="tcode p1">SVC-01</span><span><code>omni serve</code>：HTTP API（POST /chat，SSE）</span></li>
+          </ul>
+        </div>
+        <div class="prio-col">
+          <div class="prio-col-head"><span class="prio p2">P2</span><h4>P1 做完接着做</h4></div>
+          <ul class="task-list">
+            <li class="task"><span class="tcode p2">C-01</span><span>search_text / apply_patch</span></li>
+            <li class="task"><span class="tcode p2">C-03</span><span>代码库检索（RAG）：分块 + 路径权重 + 增量索引<span class="tag-orig">原砍线项</span></span></li>
+            <li class="task"><span class="tcode p2">E-02</span><span>压测基准：10 并发成功率 / P95 / token 每任务 → <code>docs/BENCH.md</code><span class="tag-orig">原砍线项</span></span></li>
+            <li class="task"><span class="tcode p2">MCP-02</span><span>内置工具导出为 MCP server</span></li>
+            <li class="task"><span class="tcode p2">LANG-01</span><span>Go 写 200 行 HTTP 工具服务<span class="tag-orig">原砍线项</span></span></li>
+            <li class="task"><span class="tcode p2">FR-17</span><span>多模态输入</span></li>
+            <li class="task"><span class="tcode p2">A-02</span><span>shell 真隔离（Windows Job Object / 低权限账户）</span></li>
+            <li class="task"><span class="tcode p2">NFR-02</span><span>拆分 <code>tui/app.py</code>（539 行 → 补全 / 渲染 / 确认）</span></li>
+            <li class="task"><span class="tcode p2">FR-16</span><span>会话可回放</span></li>
+          </ul>
+        </div>
+        <div class="prio-col">
+          <div class="prio-col-head"><span class="prio p3">P3</span><h4>有空再做</h4></div>
+          <ul class="task-list">
+            <li class="task"><span class="tcode p3">C-02</span><span>代码库索引与定位</span></li>
+            <li class="task"><span class="tcode p3">A-01</span><span>Android 端按契约迁移</span></li>
+            <li class="task"><span class="tcode p3">P-05</span><span>工作区文件内网同步</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 id="jd">岗位对照：两个岗位，一个主线</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th>字节 · 抖音研发（QA 方向）</th><th>新石器慧通（Agent 基础设施）</th></tr></thead>
+          <tbody>
+            <tr><td class="c-file">日薪 / 出勤</td><td>500–510 · 5 天/周</td><td>450–500 · 4 天/周</td></tr>
+            <tr><td class="c-file">核心要求</td><td>RAG、Prompt 工程、测试流程、用例生成</td><td>Agent 运行时、工具层、多 Agent、上下文管理、错误恢复、评测可观测、并发与成本</td></tr>
+            <tr><td class="c-file">匹配度</td><td>约 50%（缺 RAG、缺 QA 域）</td><td>约 75%（运行时、工具、权限、错误回喂已有）</td></tr>
+            <tr><td class="c-file">结论</td><td>第二优先，简历另做一版</td><td><strong>主投</strong>，主线按它调整</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted" style="margin-top:10px">RAG 放在扩展线 P2（C-03）：做「代码库检索」而不是「用例检索」——既满足字节对 RAG 的要求，又能服务新石器的研发场景。</p>
+
+      <details>
+        <summary>执行纪律、必答题与完成判据</summary>
+        <div class="dbody">
+          <h4>三个必答题</h4>
+          <ol class="bullets">
+            <li><strong>你的 Agent 怎么保证线上任务成功率？</strong> → 指标口径（成功率、P95、token / 任务）、错误分类、重试与降级、上下文压缩避免超窗、评测集回归。</li>
+            <li><strong>并发怎么做的，确认弹窗不会打架吗？</strong> → 线程池 + 最大并发 + 结果缓存；<code>ask</code> 级工具串行化，UI 侧用事件等待。</li>
+            <li><strong>为什么要自己写循环，不用 LangChain？</strong> → 复刻过、知道差异；运行时需要可控的错误恢复与可观测，框架把这两块藏起来了。</li>
+          </ol>
+          <h4>工作方式</h4>
+          <ul class="bullets">
+            <li>核心判断点自己写：指标口径、压缩策略、并发上限、MCP 工具白名单</li>
+            <li>样板代码交给 AI：JSONL 读写、argparse、Dockerfile、CI 配置</li>
+            <li>三问验收：能干什么 / 为什么这么写 / 故意改坏能不能修回来</li>
+          </ul>
+          <h4>风险预案</h4>
+          <ul class="bullets">
+            <li>MCP 协议细节拖时间 → 用官方 SDK，不手写 JSON-RPC；只做 stdio，不做 SSE</li>
+            <li>多 Agent 做大了收不住 → 只做 planner/executor 两角色，共享 trace，不做消息总线</li>
+            <li>并发引入偶发 bug → 默认并发 1，跑通再加到 4，测试覆盖竞态</li>
+            <li>时间总被别的事挤占 → 核心线不受影响；扩展线按 P1 → P2 → P3 顺延，不删条目</li>
+            <li>自动驾驶域完全不懂 → 只读 30 分钟概览，能说出数据闭环、仿真、回归三个词即可</li>
+          </ul>
+          <h4>完成判据</h4>
+          <ul class="checklist">
+            <li>O-02 字段先落，O-01 <code>omni stats</code> 能出成功率 / P95 / token 三项数字</li>
+            <li>E-01 <code>omni eval</code> 有一组可对比的评测数字</li>
+            <li>P-03 50 轮对话不超上下文窗口</li>
+            <li>R-01 并发 4 路工具执行，确认弹窗不打架</li>
+            <li>T-09 <code>http_request</code> 在 <code>network=ask</code> 策略下走通一次 GET</li>
+            <li>扩展线：P1 / P2 / P3 做到哪勾到哪；简历项目段每句话都能在仓库里找到出处</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- ===== 08 工程约束 ===== -->
+    <section id="engineering">
+      <div class="sec-head"><span class="sec-num">08</span><h2>工程约束与双端对齐</h2></div>
+      <p class="section-lead">同一套契约，两个实现。每个模块都登记平台耦合等级，迁移时按等级决定「照抄 / 换实现 / 重写」。</p>
+
+      <h3 id="modules">模块耦合台账</h3>
+      <p class="small muted" style="margin-top:0">
+        <span class="level lv-pure">pure</span> 纯逻辑，直接复制或跨语言照抄 ·
+        <span class="level lv-thin">thin</span> 依赖注入的薄封装，换实现接口不变 ·
+        <span class="level lv-native">native</span> 依赖平台专有能力，必须重写
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>模块</th><th>路径</th><th>等级</th><th>Android 迁移动作 / 备注</th></tr></thead>
+          <tbody>
+            <tr><td>配置</td><td><code>omni/config.py</code></td><td><span class="level lv-thin">thin</span></td><td>TOML 解析换 kotlinx.serialization，字段不变；环境变量改为应用设置</td></tr>
+            <tr><td>协议客户端</td><td><code>omni/llm.py</code></td><td><span class="level lv-pure">pure</span></td><td>urllib 换 OkHttp，SSE 逻辑照搬；无平台 API</td></tr>
+            <tr><td>平台边界</td><td><code>omni/platform.py</code></td><td><span class="level lv-native">native</span></td><td>重写为 SAF + ProcessBuilder 等价物（工作目录锁定、编码兜底、命令执行）</td></tr>
+            <tr><td>工具注册表</td><td><code>omni/registry.py</code></td><td><span class="level lv-pure">pure</span></td><td>直接照抄；只依赖 dataclass</td></tr>
+            <tr><td>内置工具</td><td><code>omni/tools/</code></td><td><span class="level lv-thin">thin</span></td><td>文件工具走 SAF，命令工具换 <code>Runtime.exec</code> 或去掉；每个工具单独判断</td></tr>
+            <tr><td>执行闸门</td><td><code>omni/executor.py</code></td><td><span class="level lv-pure">pure</span></td><td>直接照抄，确认交互换成系统弹窗；权限策略与 trace 在这里</td></tr>
+            <tr><td>循环</td><td><code>omni/loop.py</code></td><td><span class="level lv-pure">pure</span></td><td>直接照抄；工具调用增量合并、步数上限</td></tr>
+            <tr><td>渲染</td><td><code>omni/render.py</code></td><td><span class="level lv-thin">thin</span></td><td>整体替换为 Compose 渲染；只处理 ANSI</td></tr>
+            <tr><td>入口</td><td><code>omni/cli.py</code></td><td><span class="level lv-thin">thin</span></td><td>替换为 Compose 导航；命令语义保留</td></tr>
+            <tr><td>全屏界面</td><td><code>omni/tui/</code></td><td><span class="level lv-native">native</span></td><td>必须重写为 Compose；可选依赖 textual，内核不感知</td></tr>
+            <tr><td>调用日志</td><td><code>omni/trace.py</code></td><td><span class="level lv-pure">pure</span></td><td>直接复用；路径改应用私有目录</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">变更规则：新增模块必须登记等级；等级从 <code>pure</code> 升到 <code>native</code> 需要在 DEVLOG 说明原因。</p>
+
+      <h3 id="parity">双端对齐</h3>
+      <div class="card">
+        <p style="margin-top:0">同一份工具名、同一份 schema：两端实现可以不同，行为必须一致。</p>
+        <ol class="bullets">
+          <li>工具名与 JSON Schema 完全一致（当前 4 个工具的契约已由 <code>omni tools --json --out contract/tool.schema.json</code> 落盘）</li>
+          <li>同一份黄金用例回放，工具调用序列一致</li>
+          <li>错误信息格式一致——模型依赖它自我纠错</li>
+        </ol>
+        <p class="small muted" style="margin-bottom:0">PARITY 登记表待 M1 起填写（Android 端尚未开工，排在扩展线 P3）。</p>
+      </div>
+    </section>
+
+    <!-- ===== 09 变更轨迹 ===== -->
+    <section id="devlog">
+      <div class="sec-head"><span class="sec-num">09</span><h2>变更轨迹</h2></div>
+      <p class="section-lead">来自 <code>docs/md/DEVLOG.md</code>，按时间倒序；点击条目展开细节。每条只记：做了什么、动了哪些文件、契约是否变更。</p>
+      <div id="devlogList">
+        <details class="log-entry" open>
+          <summary><span class="log-date">2026-12-19</span><span class="log-title">文档目录分层：md 与 html 分开放置，新增 HTML 阅读版</span></summary>
+          <ul><li><code>docs/</code> 下新建 <code>docs/md/</code> 与 <code>docs/html/</code>；原 <code>docs/*.md</code> 六个文件全部移入 <code>docs/md/</code></li><li>新增 <code>docs/html/index.html</code>：单文件自包含的 HTML 阅读版，内容由 <code>docs/md/</code> 整理而来——统一侧边目录（可点击跳转 + 滚动高亮）、按「概览 → 架构 → 目录 → 文件 → 算法 → 需求 → 路线图 → 工程 → 日志」由浅入深组织；需求表支持状态/优先级筛选与搜索，开发日志可折叠</li><li>README 与 ARCHITECTURE.md 的目录说明同步更新（链接指向 <code>docs/md/…</code> 与 <code>docs/html/index.html</code>）</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry" open>
+          <summary><span class="log-date">2026-12-18</span><span class="log-title">弃用 INTERVIEW.md，新增项目说明 ARCHITECTURE.md</span></summary>
+          <ul><li>按用户决定删除 <code>docs/INTERVIEW.md</code>（面试材料弃用）；README 的 docs 目录说明同步更新</li><li>新增 <code>docs/ARCHITECTURE.md</code>：分层结构、一次调用的完整数据流、全量文件清单（含行数）、逐文件职责、12 条核心算法与设计思想（SSE 解析与 chunk 归一化、tool_calls 增量合并、等量抖动重试 + Retry-After + 总预算、注册表与契约、工作区锁定、权限闸门与错误回喂、Agent 单循环、渲染状态机、BM25、TUI 线程模型与节流、补全状态机、配置优先级与编码处理、无头测试）</li><li>实测本机 8081 llama-server 可用：<code>omni models</code> 返回 <code>Qwen4-35B-A3B-Q4_K_M</code>；<code>omni --no-tools run</code> 冒烟 1.83s / 52 tok，思考过程正常显示</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-16</span><span class="log-title">便携启动脚本；取消砍线，计划改为核心线 + 扩展线</span></summary>
+          <ul><li>仓库根目录新增 8 个启动脚本：<code>omni</code> / <code>omni-tui</code> / <code>omni-chat</code> / <code>omni-setup</code> 各一份 <code>.bat</code> 与 <code>.ps1</code>。自动选 <code>.venv\Scripts\python.exe</code>，没有则回退 <code>py -3</code> / <code>python</code>；设 <code>PYTHONUTF8=1</code> 并把仓库根目录放进 <code>PYTHONPATH</code>，可从任意目录调用；<code>.bat</code> 双击运行时结束后暂停（<code>OMNI_NO_PAUSE=1</code> 可关）</li><li><code>.gitattributes</code> 追加 <code>*.bat</code> / <code>*.cmd</code> / <code>*.ps1</code> 固定 CRLF</li><li>REQUIREMENTS：取消 M4 / M5 冻结；新增 E-02（压测基准 → <code>docs/BENCH.md</code>，原砍线项「压测细节」）与 C-03（代码库检索 RAG，原砍线项「RAG」）；约定写明 P0 核心线 / P1–P3 扩展线，不再砍线；共 56 条</li><li>SPRINT.md 重写：删掉砍线节，拆成核心线（P0，阶段一至三）与扩展线（P1 → P2 → P3，共 30 项）；原砍线 6 项全部归位并标注</li><li>README 增加「启动脚本」小节；契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-16</span><span class="log-title">按岗位 JD 补齐需求；排期改为顺序制</span></summary>
+          <ul><li>按新石器慧通「AI Agent 开发实习生」JD 对表，REQUIREMENTS 新增 M2.5「基础设施与评测」14 条：O-01/O-02（指标与链路）、E-01（评测）、R-01/R-02（并发 / 检查点）、SK-01（Skill）、MCP-01/MCP-02、MA-01（最小多 Agent）、T-09/T-10（HTTP 工具层与 GitLab/Jira 适配）、SVC-01（omni serve）、CI-01（CI/Docker）、LANG-01（Go 样例）</li><li>边界「多智能体不引入编排层」改为「只做最小双角色（MA-01）」；M4 / M5 标注岗位主线期间冻结；P-03 升为 P0</li><li>SPRINT.md 去掉日期，改为按先后顺序的执行清单（阶段一至六），砍线同步重排</li><li>修正需求表头部统计（此前写已实现 23 / 部分 1，实际 22 / 2）；共 54 条</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-13</span><span class="log-title">契约导出改为 Python 直接落盘</span></summary>
+          <ul><li>新增 <code>search_cases</code> 工具（BM25，纯标准库）：<code>tokenize</code> 英文按词、中文按单字 + 相邻双字；<code>rank()</code> 是换向量召回的唯一切换点</li><li><code>omni tools</code> 新增 <code>--out PATH</code>：由 Python 以 UTF-8 + LF 直接写文件，不再经过 shell 管道</li><li>起因：<code>python -m omni tools --json | Set-Content</code> 在中文 Windows 上出乱码。<code>Set-Content -Encoding utf8</code> 本身没错，坏在管道——PowerShell 用控制台代码页解码原生进程的 stdout，遇到 UTF-8 字节就产生 U+FFFD，再编码落盘就固化成乱码</li><li>契约重新生成：4 个工具，<code>json.load</code> 通过，无替换字符</li><li>新增 <code>tests/test_cli.py</code>：断言导出文件是合法 UTF-8、含中文、无 U+FFFD、纯 LF</li><li>版本 0.5.0；27 个测试通过</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-11</span><span class="log-title">默认显示思考过程 + 面试材料</span></summary>
+          <ul><li><code>Config.show_reasoning</code> 默认改 True：模型一开口就能看到思考，不用每次加 <code>--show-reasoning</code></li><li>CLI 新增 <code>--no-reasoning</code>（<code>--show-reasoning</code> 保留为兼容别名，文案标注"已默认开启"）；<code>/reasoning</code> 仍可随时切换</li><li>新增 <code>docs/INTERVIEW.md</code>：技术栈总表、10 个可深讲的技术点、15 个高频问答、能力边界与 30 天补齐计划、5 分钟演示脚本</li><li>NFR-02 改为「部分」：<code>tui/app.py</code> 539 行超过自定的 400 行上限，记入待拆分</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-10</span><span class="log-title">/reasoning 改为切换式</span></summary>
+          <ul><li><code>/reasoning</code> 不带参数即取反；<code>/reasoning on|off</code> 仍可显式指定，CLI 与 TUI 行为一致</li><li>需求新增 A-02（shell 真隔离），按用户要求搁置到 M4；T-08 备注同步</li><li>新增 1 个无头用例：两次 <code>/reasoning</code> 往返、带参数显式设置</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-10</span><span class="log-title">选区复制与 shell 边界澄清</span></summary>
+          <ul><li><code>Ctrl+C</code> 改成「有选区就先复制」：<code>screen.get_selected_text()</code> 非空则写剪贴板并清选区，否则才是中断/退出</li><li>Windows 走 Win32 剪贴板（ctypes 调 <code>OpenClipboard</code> / <code>SetClipboardData</code>，UTF-16LE），不依赖终端是否支持 OSC 52；其他平台回落 <code>App.copy_to_clipboard</code></li><li>需求新增 T-08：shell 不是沙箱。<code>run_command</code> 以工作目录为 cwd，但继承用户全部权限，<code>dir D:\其它目录</code> 可读；T-04 的锁定只覆盖 <code>read_file</code> / <code>list_dir</code></li><li><code>run_command</code> 的工具描述补上这一点（模型据描述向用户解释，不会再按"只能在工作目录"来回答）；<code>contract/tool.schema.json</code> 重新生成</li><li>新增 1 个无头用例：<code>Ctrl+C</code> 在有选区时走复制、不打断空闲状态</li><li>契约变更：<code>contract/tool.schema.json</code>（描述文案）</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-10</span><span class="log-title">全屏 TUI（FR-18）</span></summary>
+          <ul><li>技术栈选 <code>textual</code>（三选一里唯一自带输入历史、弹窗与布局的）；内核仍零依赖，textual 进 <code>[project.optional-dependencies] tui</code></li><li>新增 <code>omni/tui/app.py</code>：<code>ChatApp</code> = Header + 转录区 + 输入框 + 状态栏；<code>StreamSink</code> 把内核增量按 20fps 搬到 UI 线程</li><li>工作线程用 <code>@work(thread=True, exclusive=True)</code> 跑 <code>run_turn</code>；<code>_confirm</code> 用 <code>push_screen</code> + <code>threading.Event</code> 阻塞工作线程等确认结果</li><li>快捷键：Ctrl+C 中断生成（空闲时退出）、Ctrl+L 清屏、Ctrl+R 切思考；斜杠命令 <code>/help /reset /clear /model /tools /reasoning /exit</code></li><li>新增 <code>omni/tui/screens.py</code>：<code>ConfirmScreen(ModalScreen[bool])</code>，y / n / Esc 与按钮</li><li>输入 <code>/</code> 在输入框上方浮出命令列表：<code>↑</code>/<code>↓</code> 选择、<code>Tab</code> 补全并把高亮下移（连按即遍历）、<code>Esc</code> 收起；命令表 <code>COMMANDS</code> 同时驱动 <code>/help</code> 文案，避免两处漂移</li><li>补全写回输入框时用「值比对」跳过自己触发的那次 <code>Changed</code>，否则列表会被重算成只剩一项，遍历断掉</li><li><code>omni/loop.py</code> 抽出 <code>Sink</code> Protocol（<code>reasoning</code> / <code>content</code> / <code>end</code> / <code>note</code>），新增 <code>stats</code> 出参与 <code>cancel</code> 事件</li><li><code>omni/cli.py</code> 加 <code>tui</code> 子命令；缺 textual 时提示 <code>pip install -e ".[tui]"</code></li><li>踩坑：<code>StreamSink</code> 的实例属性 <code>self.content</code> 遮蔽了同名方法，<code>run_turn</code> 调用时抛 <code>'str' object is not callable</code>，改名为 <code>content_text</code> / <code>reason_text</code></li><li>新增 <code>tests/test_tui.py</code>（4 个无头用例）：挂载状态、提交流式回填、<code>/reset</code> 保留 system、补全列表与 Tab 遍历</li><li>实测：真机模型在 TUI 内自行 <code>read_file</code> 并作答，状态栏显示 17 tok / 1.5s / 2 步</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-10</span><span class="log-title">M1 工具循环与权限</span></summary>
+          <ul><li>新增 <code>omni/registry.py</code>：工具 = 名字 + 描述 + 权限等级 + JSON Schema + 函数，装饰器注册</li><li>新增 <code>omni/platform.py</code>：<code>Workspace</code> 锁定根目录，<code>resolve()</code> 越界即抛；命令输出按 UTF-8 / GBK 兜底解码</li><li>新增 <code>omni/executor.py</code>：<code>allow</code> 放行、<code>ask</code> 逐次确认、<code>deny</code> 直接拒；被拒也回喂给模型</li><li>新增 <code>omni/tools/</code>：<code>read_file</code>（带行号、可 offset/limit）、<code>list_dir</code>、<code>run_command</code>（30s 超时、输出截断）</li><li>新增 <code>omni/loop.py</code>：流式 tool_calls 增量按 index 合并，多步循环，<code>--max-steps</code> 默认 8</li><li><code>omni/llm.py</code>：<code>chat_stream</code> 支持 <code>tools</code> 参数，<code>Chunk</code> 带 <code>tool_calls</code></li><li><code>omni/config.py</code>：新增 <code>workspace</code> / <code>max_steps</code> / <code>auto_approve</code> / <code>use_tools</code> / <code>[policy]</code></li><li><code>omni/cli.py</code>：<code>--workspace</code> <code>--yes</code> <code>--no-tools</code> <code>--max-steps</code>，新增 <code>tools</code> 子命令与 <code>/tools</code></li><li>新增 <code>contract/tool.schema.json</code>：<code>python -m omni tools --json</code> 生成，双端同步点</li><li>新增 <code>tests/test_tools.py</code>（13 个用例）：越界拦截、行号、状态码、ask/deny/allow 三条路径</li><li>实测：模型自行调用 <code>list_dir</code> + <code>read_file</code> 并总结；<code>exec</code> 在非交互下按拒绝处理；越界路径返回错误而非崩溃</li><li>契约变更：新增 <code>contract/tool.schema.json</code></li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-10</span><span class="log-title">思考内容兼容 reasoning 字段（Q-02）</span></summary>
+          <ul><li><code>omni/llm.py</code> 新增 <code>reasoning_text()</code>：<code>reasoning_content</code> 与 <code>reasoning</code> 都认，前者优先</li><li>新增 <code>tests/test_stream.py</code>：本地 SSE 服务模拟两种字段名混流，验证拼接结果与优先级</li><li>需求表 FR-03 备注同步为「两种字段名都认」；Q-02 从决策落到实现</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-09</span><span class="log-title">需求表改用 Markdown</span></summary>
+          <ul><li><code>docs/requirements.csv</code> 换成 <code>docs/REQUIREMENTS.md</code>：背景、边界、里程碑与 37 条条目收进一个文件，条目按版本分组</li><li>原 <code>REQUIREMENTS.md</code> 里与条目重复的 FR/NFR 清单删除，避免两份清单漂移</li><li>保留大写文件名：Windows 大小写不敏感，<code>requirements.md</code> 与 <code>REQUIREMENTS.md</code> 会指向同一个文件</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-09</span><span class="log-title">重试策略（FR-05）</span></summary>
+          <ul><li><code>_open()</code> 改为错误分类 + 指数退避 + 等量抖动，尊重 <code>Retry-After</code>，并加总预算</li><li>可重试状态码：408 / 425 / 429 / 5xx；其余 4xx 立即失败，不浪费时间等待</li><li>抖动用等量抖动（下界为标称值一半），避免 full jitter 退化成瞬间重试</li><li>配置项换成 <code>retry_max</code> / <code>retry_base</code> / <code>retry_cap</code> / <code>retry_budget</code>，移除 <code>connect_retries</code></li><li>重试时在 CLI 打一行提示：<code>↻ HTTP 429，1.8s 后重试（1/3）</code></li><li>新增 <code>tests/test_retry.py</code>：抖动边界、Retry-After 解析、429 后成功、401 不重试、重试耗尽</li><li>需求表同步：FR-05 转「已实现」，Q-01～Q-04 转「已定」，新增 FR-17 多模态与 P-05 内网同步</li><li>契约变更：无</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-09</span><span class="log-title">需求条目化</span></summary>
+          <ul><li>新增 <code>docs/requirements.csv</code>：35 条需求，含版本、实现位置、状态、优先级</li><li><code>REQUIREMENTS.md</code> 降级为背景与决策说明，条目以 CSV 为准</li><li>后续开发以该 CSV 为需求来源</li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-09</span><span class="log-title">仓库基建</span></summary>
+          <ul><li>添加 MIT 许可证，源码文件补 SPDX 标识</li><li>统一换行符为 LF（<code>.gitattributes</code>）</li><li>本地仓库接入 SSH 部署密钥，推送改用 <code>git push</code></li></ul>
+        </details>
+        <details class="log-entry">
+          <summary><span class="log-date">2026-12-09</span><span class="log-title">M0 完成</span></summary>
+          <ul><li>初始化仓库与设计文档</li><li>实现 CLI 聊天客户端：流式输出、思考内容分离、JSONL 留痕</li><li>验证本机 llama-server（Qwen4-35B-A3B，8081）兼容 OpenAI 协议，思考内容经 <code>reasoning_content</code> 返回</li><li>新增文件：<code>omni/config.py</code> <code>omni/llm.py</code> <code>omni/render.py</code> <code>omni/trace.py</code> <code>omni/cli.py</code></li><li>契约变更：无（M1 引入工具清单后才建立 <code>contract/</code>）</li></ul>
+        </details>
+      </div>
+    </section>
+
+    <footer class="doc-foot">
+      <p>OmniAgent 项目手册 · v0.5.0 · 整理日期 2026-12-19</p>
+      <p>整理自 <code>docs/md/</code>：ARCHITECTURE · REQUIREMENTS · SPRINT · MODULES · PARITY · DEVLOG。单文件自包含，可离线直接打开。</p>
+    </footer>
+  </main>
+</div>
+
+<button id="topBtn" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+
+  /* ---------- 主题 ---------- */
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
+    try { localStorage.setItem("omni-doc-theme", theme); } catch (e) {}
+  }
+  try {
+    var saved = localStorage.getItem("omni-doc-theme");
+    if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved);
+  } catch (e) {}
+  function toggleTheme() {
+    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  }
+  var tb = document.getElementById("themeBtn");
+  var tbm = document.getElementById("themeBtnMobile");
+  if (tb) tb.addEventListener("click", toggleTheme);
+  if (tbm) tbm.addEventListener("click", toggleTheme);
+
+  /* ---------- 移动端目录 ---------- */
+  var sidebar = document.getElementById("sidebar");
+  var menuBtn = document.getElementById("menuBtn");
+  if (menuBtn) {
+    menuBtn.addEventListener("click", function () { sidebar.classList.toggle("open"); });
+  }
+  sidebar.addEventListener("click", function (e) {
+    if (e.target.closest("a") && window.innerWidth <= 980) sidebar.classList.remove("open");
+  });
+
+  /* ---------- 滚动：进度条 / 返回顶部 / 目录高亮 ---------- */
+  var progress = document.getElementById("progress");
+  var topBtn = document.getElementById("topBtn");
+  var tocLinks = Array.prototype.slice.call(document.querySelectorAll("#toc a"));
+  var targets = tocLinks.map(function (a) {
+    var id = a.getAttribute("href").slice(1);
+    return { link: a, el: document.getElementById(id) };
+  }).filter(function (t) { return t.el; });
+
+  var ticking = false;
+  function onScroll() {
+    var doc = document.documentElement;
+    var y = window.scrollY || doc.scrollTop || 0;
+    var max = (doc.scrollHeight - window.innerHeight) || 1;
+    if (progress) progress.style.width = Math.min(100, Math.max(0, (y / max) * 100)) + "%";
+    if (topBtn) topBtn.classList.toggle("show", y > 700);
+
+    var current = null;
+    for (var i = 0; i < targets.length; i++) {
+      var rect = targets[i].el.getBoundingClientRect();
+      if (rect.top <= 130) current = targets[i]; else break;
+    }
+    if (current) {
+      tocLinks.forEach(function (a) { a.classList.remove("active"); a.removeAttribute("aria-current"); });
+      current.link.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+    }
+    ticking = false;
+  }
+  window.addEventListener("scroll", function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(onScroll); }
+  }, { passive: true });
+  window.addEventListener("resize", onScroll);
+  if (topBtn) topBtn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  onScroll();
+
+  /* ---------- 需求筛选 ---------- */
+  var table = document.getElementById("reqTable");
+  if (table) {
+    var tbody = table.querySelector("tbody");
+    var countEl = document.getElementById("reqCount");
+    var searchEl = document.getElementById("reqSearch");
+    var state = { status: "", prio: "", q: "" };
+
+    var groups = [];
+    var cur = null;
+    Array.prototype.forEach.call(tbody.children, function (tr) {
+      if (tr.classList.contains("group-row")) { cur = { head: tr, rows: [] }; groups.push(cur); }
+      else if (tr.classList.contains("req-row") && cur) { cur.rows.push(tr); }
+    });
+    var total = groups.reduce(function (n, g) { return n + g.rows.length; }, 0);
+
+    function applyFilter() {
+      var shown = 0;
+      groups.forEach(function (g) {
+        var vis = 0;
+        g.rows.forEach(function (r) {
+          var ok = (!state.status || r.getAttribute("data-status") === state.status) &&
+                   (!state.prio || r.getAttribute("data-prio") === state.prio) &&
+                   (!state.q || (r.getAttribute("data-search") || "").indexOf(state.q) !== -1);
+          r.hidden = !ok;
+          if (ok) vis++;
+        });
+        g.head.hidden = (vis === 0);
+        shown += vis;
+      });
+      if (countEl) countEl.textContent = "显示 " + shown + " / " + total + " 条";
+    }
+
+    function bindChips(containerId, key) {
+      var box = document.getElementById(containerId);
+      if (!box) return;
+      box.addEventListener("click", function (e) {
+        var btn = e.target.closest("button.chip");
+        if (!btn) return;
+        Array.prototype.forEach.call(box.querySelectorAll("button.chip"), function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        state[key] = btn.getAttribute("data-val") || "";
+        applyFilter();
+      });
+    }
+    bindChips("statusChips", "status");
+    bindChips("prioChips", "prio");
+    if (searchEl) {
+      searchEl.addEventListener("input", function () {
+        state.q = searchEl.value.trim().toLowerCase();
+        applyFilter();
+      });
+    }
+    applyFilter();
+  }
+})();
+</script>
+</body>
+</html>

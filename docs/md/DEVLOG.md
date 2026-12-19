@@ -2,6 +2,13 @@
 
 按时间倒序。每条只记：做了什么、动了哪些文件、契约是否变更。
 
+## 2026-12-19 · 文档目录分层：md 与 html 分开放置，新增 HTML 阅读版
+
+- `docs/` 下新建 `docs/md/` 与 `docs/html/`；原 `docs/*.md` 六个文件全部移入 `docs/md/`
+- 新增 `docs/html/index.html`：单文件自包含的 HTML 阅读版，内容由 `docs/md/` 整理而来——统一侧边目录（可点击跳转 + 滚动高亮）、按「概览 → 架构 → 目录 → 文件 → 算法 → 需求 → 路线图 → 工程 → 日志」由浅入深组织；需求表支持状态/优先级筛选与搜索，开发日志可折叠
+- README 与 ARCHITECTURE.md 的目录说明同步更新（链接指向 `docs/md/…` 与 `docs/html/index.html`）
+- 契约变更：无
+
 ## 2026-12-18 · 弃用 INTERVIEW.md，新增项目说明 ARCHITECTURE.md
 
 - 按用户决定删除 `docs/INTERVIEW.md`（面试材料弃用）；README 的 docs 目录说明同步更新

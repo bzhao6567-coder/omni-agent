@@ -104,7 +104,8 @@ omni/tools/      内置工具：读文件、列目录、执行命令、用例检
 omni/tui/        全屏界面（可选依赖 textual）
 contract/        工具契约（JSON Schema），双端迁移的同步点
 tests/           单元测试（协议解析、重试、工作区与权限）
-docs/            需求、路线图、项目说明（ARCHITECTURE.md）、模块台账、开发日志、双端对齐表
+docs/md/         Markdown 文档：项目说明、需求、路线图、模块台账、双端对齐表、开发日志
+docs/html/       HTML 阅读版：docs/html/index.html（统一目录、可点击跳转）
 omni*.bat/.ps1   便携启动脚本（通用 / TUI / chat / setup）
 ```
 
@@ -116,7 +117,7 @@ omni*.bat/.ps1   便携启动脚本（通用 / TUI / chat / setup）
 - [ ] M3 代码库理解：检索、补丁
 - [ ] M4 Android 端迁移
 
-详细需求见 [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)。
+详细需求见 [`docs/md/REQUIREMENTS.md`](docs/md/REQUIREMENTS.md)，或打开 [`docs/html/index.html`](docs/html/index.html) 阅读 HTML 版。
 
 ## 关于
 

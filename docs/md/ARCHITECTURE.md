@@ -1,6 +1,6 @@
 # OmniAgent 项目说明：结构、功能与算法
 
-> 版本 0.5.0 ｜ 最近更新：2026-12-18 ｜ 配套文档：
+> 版本 0.5.0 ｜ 最近更新：2026-12-19 ｜ 配套文档：
 >
 > [REQUIREMENTS.md](REQUIREMENTS.md)
 >
@@ -94,12 +94,15 @@ omni-agent/
 ├─ contract/
 │  └─ tool.schema.json       工具契约（由 omni tools --json --out 生成，双端同步点）
 ├─ docs/
-│  ├─ ARCHITECTURE.md        本文：结构、功能与算法
-│  ├─ REQUIREMENTS.md        需求条目（唯一来源）+ 里程碑 + 约定
-│  ├─ SPRINT.md              路线图：核心线（P0）+ 扩展线（P1–P3）
-│  ├─ MODULES.md             模块平台耦合台账（pure / thin / native）
-│  ├─ PARITY.md              双端对齐表与判据
-│  └─ DEVLOG.md              开发日志（倒序）
+│  ├─ md/                    Markdown 原始文档
+│  │  ├─ ARCHITECTURE.md     项目说明：结构、功能与算法
+│  │  ├─ REQUIREMENTS.md     需求条目（唯一来源）+ 里程碑 + 约定
+│  │  ├─ SPRINT.md           路线图：核心线（P0）+ 扩展线（P1–P3）
+│  │  ├─ MODULES.md          模块平台耦合台账（pure / thin / native）
+│  │  ├─ PARITY.md           双端对齐表与判据
+│  │  └─ DEVLOG.md           开发日志（倒序）
+│  └─ html/
+│     └─ index.html          由 md 内容整理的阅读版 HTML（统一目录 + 可跳转）
 ├─ omni*.bat / omni*.ps1     便携启动脚本（omni / omni-tui / omni-chat / omni-setup 各两份）
 ├─ pyproject.toml            包信息；可选依赖 tui = textual>=1.0；入口 omni = omni.cli:main
 └─ README.md / LICENSE / .gitattributes / .gitignore
